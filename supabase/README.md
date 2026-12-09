@@ -9,7 +9,7 @@ Ikuti langkah berikut untuk mengaktifkan penyimpanan riwayat data dan notifikasi
 4. Ambil kredensial dari menu **Project Settings → API**:
    - **Project URL** (`https://xxxxx.supabase.co`)
    - **anon public key**
-5. Masukkan keduanya ke firmware ESP8266 pada `include/secrets.h`, dan berikan **Project URL** + **anon public key** (hanya akses `SELECT`) kepada rekan tim Frontend untuk integrasi grafik & Export CSV.
+5. Masukkan keduanya ke firmware ESP8266 pada `firmware/include/secrets.h`, dan berikan **Project URL** + **anon public key** (hanya akses `SELECT`) kepada rekan tim Frontend/Mobile untuk integrasi grafik & Export CSV.
 
 ## 2. Buat Bot Telegram via `@BotFather`
 1. Buka Telegram, cari `@BotFather`, kirim `/newbot`, lalu ikuti instruksi hingga mendapat **Bot Token**.

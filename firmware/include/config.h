@@ -9,7 +9,7 @@
 
 // --- Sensor & Layar Terdeteksi / Terpasang ---
 #define HAS_DS18B20           1   // TERDETEKSI di D3 (GPIO0) - suhu presisi (+/-0.5 C)
-#define HAS_DHT11             1   // DHT11 di D7 (GPIO13) - suhu & kelembapan
+#define HAS_DHT11             1   // DHT11 di D4 (GPIO2) - suhu & kelembapan
 #define HAS_OLED              1   // TERDETEKSI di I2C 0x3C (D1=SCL, D2=SDA)
 #define HAS_LCD_I2C           1   // LCD 16x2 I2C PCF8574 (auto-detect 0x27 / 0x3F di D1/D2)
 
