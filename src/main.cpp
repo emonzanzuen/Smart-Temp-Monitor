@@ -20,11 +20,12 @@ static void printStatus() {
   Serial.printf("Kelembapan : %s (%.1f %%)\n",
                 g_state.hasHumidity ? "OK" : "N/A",
                 g_state.humidityPct);
-  Serial.printf("Mode       : %s | Kipas/Relay: %s | Alert: %s | Threshold: %.1f C\n",
+  Serial.printf("Mode       : %s | Kipas/Relay: %s | Alert: %s | Threshold: %.1f C | PIR: %s\n",
                 g_state.modeAuto ? "AUTO" : "MANUAL",
                 g_state.relayOn ? "ON" : "OFF",
                 alertLevelToStr(g_state.alertLevel),
-                g_state.thresholdC);
+                g_state.thresholdC,
+                g_state.pirDetected ? "ADA" : "NO");
   Serial.printf("Wi-Fi      : %s (%s) | MQTT: %s | Supabase: %s (HTTP %d)\n",
                 g_state.wifiConnected ? "CONNECTED" : (g_state.wifiConfigured ? "CONNECTING" : "LOCAL_ONLY"),
                 g_state.deviceIp,
@@ -104,7 +105,7 @@ void loop() {
     unsigned long now = millis();
     if (now - g_lastLogMs >= 4000UL || g_lastLogMs == 0) {
       g_lastLogMs = now;
-      Serial.printf("[TELEMETRY] T=%.2f C (DS=%.2f, DHT=%.1f) | H=%.1f%% | %s | MODE=%s | FAN=%s | THR=%.1f C\n",
+      Serial.printf("[TELEMETRY] T=%.2f C (DS=%.2f, DHT=%.1f) | H=%.1f%% | %s | MODE=%s | FAN=%s | PIR=%s | THR=%.1f C\n",
                     g_state.temperatureC,
                     g_state.temperatureDsC,
                     g_state.temperatureDhtC,
@@ -112,6 +113,7 @@ void loop() {
                     alertLevelToStr(g_state.alertLevel),
                     g_state.modeAuto ? "AUTO" : "MANUAL",
                     g_state.relayOn ? "ON" : "OFF",
+                    g_state.pirDetected ? "ADA" : "NO",
                     g_state.thresholdC);
     }
   }

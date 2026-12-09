@@ -260,6 +260,36 @@ static void handleCommand(String cmd) {
     runFullScan();
     return;
   }
+  if (cmd.startsWith("PIR ")) {
+    String pinName = cmd.substring(4);
+    pinName.trim();
+    for (size_t i = 0; i < PIN_COUNT; i++) {
+      if (pinName == ALL_PINS[i].label) {
+        uint8_t gpio = ALL_PINS[i].gpio;
+        pinMode(gpio, INPUT);
+        Serial.printf("[PIR] Memantau %s (GPIO%u) selama 10 detik (lambaikan tangan di depan PIR)...\n",
+                      ALL_PINS[i].label, gpio);
+        int lastVal = -1;
+        int highCount = 0;
+        unsigned long startMs = millis();
+        while (millis() - startMs < 10000UL) {
+          int v = digitalRead(gpio);
+          if (v == HIGH) highCount++;
+          if (v != lastVal) {
+            lastVal = v;
+            Serial.printf("  t=%lu ms -> %s (%d)\n",
+                          millis() - startMs, v == HIGH ? "GERAKAN TERDETEKSI (HIGH)" : "DIAM (LOW)", v);
+          }
+          delay(150);
+          yield();
+        }
+        Serial.printf("[PIR] Selesai: total pembacaan HIGH=%d\n", highCount);
+        return;
+      }
+    }
+    Serial.println(F("Pin tidak dikenali. Gunakan D0..D8."));
+    return;
+  }
   if (cmd.startsWith("TEST ")) {
     String pinName = cmd.substring(5);
     pinName.trim();

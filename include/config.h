@@ -18,9 +18,9 @@
 // Sesuaikan pin di bawah dengan posisi jumper pada Bluino Shield / breadboard Anda.
 // Gunakan perintah Serial `TEST D5` (dll.) untuk menguji tiap pin secara langsung.
 #define HAS_RELAY             1   // Relay 5V bawaan Bluino Shield (kipas DC 5V opsional)
-#define HAS_BUZZER            1   // Buzzer alarm saat suhu PANAS
+#define HAS_BUZZER            0   // Dinonaktifkan sementara (mode senyap)
 #define HAS_LEDS              0   // LED indikator (set 1 jika kabel LED dipasang)
-#define HAS_PIR               0   // Sensor PIR AM312 (set 1 jika jumper PIR terpasang)
+#define HAS_PIR               1   // Sensor PIR AM312 di D0 (GPIO16)
 
 // Set 1 HANYA jika tidak ada sensor suhu fisik sama sekali (mode uji coba simulasi)
 #define USE_SIMULATED_SENSOR  0
@@ -36,7 +36,7 @@
 #define LCD_I2C_ROWS          2
 
 #define PIN_DS18B20           D3  // GPIO0  - OneWire DS18B20 (terverifikasi scan)
-#define PIN_DHT               D7  // GPIO13 - DHT11 (dipindah ke D7 agar bebas konflik boot/D4)
+#define PIN_DHT               D4  // GPIO2  - DHT11 (dikembalikan ke D4)
 #define DHT_TYPE              DHT11
 
 #define PIN_RELAY             D5  // GPIO14 - Jumper RELAY
@@ -44,7 +44,7 @@
 #define PIN_LED_RED           D4  // GPIO2  - LED Merah (jika HAS_LEDS = 1)
 #define PIN_LED_GREEN         D0  // GPIO16 - LED Hijau (NORMAL)
 #define PIN_LED_YELLOW        D8  // GPIO15 - LED Kuning (HANGAT) - cabut jika bentrok boot
-#define PIN_PIR               D8  // GPIO15 - Hanya dipakai jika HAS_PIR = 1 (nonaktifkan LED_YELLOW)
+#define PIN_PIR               D0  // GPIO16 - Sensor PIR AM312 (bebas konflik boot)
 
 // --- Karakteristik Elektrikal Aktuator ---
 // 0 = Active-HIGH (umum pada transistor driver Bluino Shield)
