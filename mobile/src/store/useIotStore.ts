@@ -1,0 +1,202 @@
+import { create } from 'zustand';
+import type {
+  AlertStatus,
+  ControlMode,
+  DeviceConnectionStatus,
+  FanState,
+  HardwareFlags,
+  InAppNotification,
+  NotificationSeverity,
+  PirActivityItem,
+  SensorPayload,
+} from '../types/iot';
+
+interface IotState {
+  // Sensor & aktuator realtime (kontrak MQTT <prefix>/sensor)
+  suhu: number;
+  kelembapan: number;
+  kipas: FanState;
+  mode: ControlMode;
+  threshold: number;
+  status: AlertStatus;
+  buzzerMuted: boolean;
+  sensorOk: boolean;
+  hasHumidity: boolean;
+  pir: boolean;
+  hw: HardwareFlags;
+
+  // Status koneksi & sinkronisasi
+  connectionStatus: DeviceConnectionStatus;
+  mqttConnected: boolean;
+  hasReceivedSensorData: boolean;
+  lastUpdated: number | null;
+  pendingFanCommand: boolean;
+
+  // Log PIR & Notifikasi In-App
+  lastPirDetectedAt: number | null;
+  pirLog: PirActivityItem[];
+  notifications: InAppNotification[];
+
+  // Actions
+  applySensorPayload: (payload: SensorPayload) => void;
+  setDeviceStatus: (status: DeviceConnectionStatus) => void;
+  setMqttConnected: (connected: boolean) => void;
+  setPendingFanCommand: (pending: boolean) => void;
+  addNotification: (severity: NotificationSeverity, title: string, message: string) => void;
+  markAllNotificationsRead: () => void;
+}
+
+const initialNotifications: InAppNotification[] = [
+  {
+    id: 'welcome-init',
+    severity: 'info',
+    title: 'Smart Temp Monitor Siap',
+    message: 'Menghubungkan ke broker MQTT EMQX untuk menerima data suhu ruangan realtime.',
+    timestamp: Date.now(),
+    read: false,
+  },
+];
+
+export const useIotStore = create<IotState>((set, get) => ({
+  suhu: 27.5,
+  kelembapan: 62,
+  kipas: 'OFF',
+  mode: 'AUTO',
+  threshold: 30.0,
+  status: 'NORMAL',
+  buzzerMuted: false,
+  sensorOk: true,
+  hasHumidity: true,
+  pir: false,
+  hw: {
+    ds18b20: true,
+    dht11: true,
+    oled: true,
+    lcd1602: true,
+    relay: true,
+    buzzer: false,
+    leds: false,
+    pir: true,
+  },
+
+  connectionStatus: 'connecting',
+  mqttConnected: false,
+  hasReceivedSensorData: false,
+  lastUpdated: null,
+  pendingFanCommand: false,
+
+  lastPirDetectedAt: null,
+  pirLog: [],
+  notifications: initialNotifications,
+
+  applySensorPayload: (payload) => {
+    const prev = get();
+    const now = Date.now();
+    const nextNotifications = [...prev.notifications];
+    let nextPirLog = prev.pirLog;
+    let nextLastPir = prev.lastPirDetectedAt;
+
+    // Catat log PIR saat terjadi transisi gerakan terdeteksi
+    if (payload.pir && (!prev.pir || !prev.hasReceivedSensorData)) {
+      nextLastPir = now;
+      nextPirLog = [
+        { id: `pir-${now}`, detected: true, timestamp: now },
+        ...prev.pirLog,
+      ].slice(0, 10);
+    }
+
+    // Buat notifikasi otomatis jika status berubah ke PANAS
+    if (payload.status === 'PANAS' && prev.status !== 'PANAS') {
+      nextNotifications.unshift({
+        id: `heat-${now}`,
+        severity: 'critical',
+        title: 'Suhu Ruangan Panas!',
+        message: `Suhu mencapai ${payload.suhu.toFixed(1)}°C (melewati batas ${payload.threshold.toFixed(1)}°C).`,
+        timestamp: now,
+        read: false,
+      });
+    }
+
+    // Catat perubahan otomatis kipas
+    if (prev.hasReceivedSensorData && payload.kipas !== prev.kipas) {
+      nextNotifications.unshift({
+        id: `fan-${now}`,
+        severity: 'info',
+        title: `Kipas ${payload.kipas === 'ON' ? 'Menyala' : 'Mati'}`,
+        message: `Status kipas berubah ke ${payload.kipas} (Mode ${payload.mode}).`,
+        timestamp: now,
+        read: false,
+      });
+    }
+
+    set({
+      suhu: typeof payload.suhu === 'number' ? payload.suhu : prev.suhu,
+      kelembapan: typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan,
+      kipas: payload.kipas === 'ON' ? 'ON' : 'OFF',
+      mode: payload.mode === 'MANUAL' ? 'MANUAL' : 'AUTO',
+      threshold: typeof payload.threshold === 'number' ? payload.threshold : prev.threshold,
+      status: payload.status ?? prev.status,
+      buzzerMuted: Boolean(payload.buzzer_muted),
+      sensorOk: payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true,
+      hasHumidity: payload.has_humidity !== undefined ? Boolean(payload.has_humidity) : true,
+      pir: Boolean(payload.pir),
+      hw: payload.hw ? { ...prev.hw, ...payload.hw } : prev.hw,
+      connectionStatus: 'online',
+      hasReceivedSensorData: true,
+      lastUpdated: now,
+      pendingFanCommand: false,
+      lastPirDetectedAt: nextLastPir,
+      pirLog: nextPirLog,
+      notifications: nextNotifications.slice(0, 30),
+    });
+  },
+
+  setDeviceStatus: (status) => {
+    const prev = get();
+    const now = Date.now();
+    const nextNotifications = [...prev.notifications];
+
+    if (prev.connectionStatus !== status && status !== 'connecting') {
+      nextNotifications.unshift({
+        id: `dev-${now}`,
+        severity: status === 'offline' ? 'warning' : 'info',
+        title: status === 'offline' ? 'Perangkat NodeMCU Offline' : 'Perangkat NodeMCU Online',
+        message:
+          status === 'offline'
+            ? 'Koneksi dengan NodeMCU terputus. Periksa Wi-Fi atau daya perangkat.'
+            : 'NodeMCU kembali terhubung dan mengirim data suhu.',
+        timestamp: now,
+        read: false,
+      });
+    }
+
+    set({
+      connectionStatus: status,
+      notifications: nextNotifications.slice(0, 30),
+    });
+  },
+
+  setMqttConnected: (connected) => set({ mqttConnected: connected }),
+
+  setPendingFanCommand: (pending) => set({ pendingFanCommand: pending }),
+
+  addNotification: (severity, title, message) =>
+    set((state) => ({
+      notifications: [
+        {
+          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          severity,
+          title,
+          message,
+          timestamp: Date.now(),
+          read: false,
+        },
+        ...state.notifications,
+      ].slice(0, 30),
+    })),
+
+  markAllNotificationsRead: () =>
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, read: true })),
+    })),
+}));
