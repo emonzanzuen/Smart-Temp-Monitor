@@ -1,6 +1,6 @@
 # Smart Temp Monitor (Monorepo: Firmware ESP8266, Backend Supabase & Mobile/Frontend)
 
-Sistem pemantauan & otomatisasi suhu ruangan berbasis IoT. Repositori ini menggunakan struktur **monorepo** yang memisahkan **Firmware NodeMCU ESP8266** (`firmware/`), **Backend Supabase PostgreSQL & Bot Telegram** (`supabase/`), serta ruang kerja **Aplikasi Mobile/Frontend** (`mobile/`).
+Sistem pemantauan & otomatisasi suhu ruangan berbasis IoT. Repositori ini menggunakan struktur **monorepo** yang memisahkan **Backend** (`backend/firmware/` untuk Firmware NodeMCU ESP8266 dan `backend/supabase/` untuk Supabase PostgreSQL & Bot Telegram), **Aplikasi Mobile/Frontend** (`mobile/`), serta **Dokumentasi** (`docs/`).
 
 ---
 
@@ -19,35 +19,38 @@ Hasil pemindaian otomatis (`Hardware Auto-Scanner`) pada `COM3` (`ESP8266EX`, 4M
 | **LED Indikator** | `D0` (Hijau), `D8` (Kuning), `D4` (Merah) | Output (konfigurasi di `config.h`) | Opsional (`HAS_LEDS = 0`) |
 | **PIR AM312** | `D0` (GPIO16) | Input Deteksi Gerakan | Aktif (`HAS_PIR = 1`) |
 
-> **Catatan:** Seluruh komponen dapat diaktifkan/dinonaktifkan secara modular melalui *feature flags* di `firmware/include/config.h` jika ada komponen fisik yang tidak tersedia.
+> **Catatan:** Seluruh komponen dapat diaktifkan/dinonaktifkan secara modular melalui *feature flags* di `backend/firmware/include/config.h` jika ada komponen fisik yang tidak tersedia.
 
 ---
 
 ## 2. Struktur Proyek
 
 ```text
-Smart_Temp_Monitor/
-├── firmware/                          # Firmware NodeMCU ESP8266 (PlatformIO)
-│   ├── platformio.ini                 # Konfigurasi PlatformIO (env: nodemcuv2 & scanner)
-│   ├── include/
-│   │   ├── config.h                   # Feature flags hardware & pemetaan pin
-│   │   ├── types.h                    # Struct state sistem
-│   │   └── secrets.example.h          # Template kredensial (salin ke firmware/include/secrets.h)
-│   └── src/
-│       ├── main.cpp                   # Entry point firmware utama & Serial CLI
-│       ├── sensors.cpp / .h           # Pembacaan non-blocking DS18B20, DHT11, PIR
-│       ├── actuators.cpp / .h         # Kontrol Relay, Buzzer, LED, & uji pin
-│       ├── display.cpp / .h           # Tampilan dual display OLED 128x64 & LCD 16x2 I2C
-│       ├── automation.cpp / .h        # Logika AUTO/MANUAL, hysteresis, EEPROM
-│       ├── network.cpp / .h           # Wi-Fi, MQTT (LWT + 2-way), Supabase REST API
-│       └── scanner_main.cpp           # Firmware diagnostik auto-scanner (env: scanner)
-├── supabase/                          # Backend Supabase & Bot Telegram
-│   ├── schema.sql                     # Skema tabel temperature_logs, cooldown, & RLS
-│   ├── README.md                      # Panduan lengkap deploy Supabase & Bot Telegram
-│   └── functions/
-│       ├── telegram-alert/            # Edge Function notifikasi darurat anti-spam
-│       └── telegram-bot/              # Edge Function perintah /status di Telegram
-└── mobile/                            # (Branch `mobile`) Ruang kerja aplikasi Mobile/Frontend
+Smart-Temp-Monitor/
+├── backend/
+│   ├── firmware/                      # Firmware NodeMCU ESP8266 (PlatformIO)
+│   │   ├── platformio.ini             # Konfigurasi PlatformIO (env: nodemcuv2 & scanner)
+│   │   ├── include/
+│   │   │   ├── config.h               # Feature flags hardware & pemetaan pin
+│   │   │   ├── types.h                # Struct state sistem
+│   │   │   └── secrets.example.h      # Template kredensial (salin ke backend/firmware/include/secrets.h)
+│   │   └── src/
+│   │       ├── main.cpp               # Entry point firmware utama & Serial CLI
+│   │       ├── sensors.cpp / .h       # Pembacaan non-blocking DS18B20, DHT11, PIR
+│   │       ├── actuators.cpp / .h     # Kontrol Relay, Buzzer, LED, & uji pin
+│   │       ├── display.cpp / .h       # Tampilan dual display OLED 128x64 & LCD 16x2 I2C
+│   │       ├── automation.cpp / .h    # Logika AUTO/MANUAL, hysteresis, EEPROM
+│   │       ├── network.cpp / .h       # Wi-Fi, MQTT (LWT + 2-way), Supabase REST API
+│   │       └── scanner_main.cpp       # Firmware diagnostik auto-scanner (env: scanner)
+│   └── supabase/                      # Backend Supabase & Bot Telegram
+│       ├── schema.sql                 # Skema tabel temperature_logs, cooldown, & RLS
+│       ├── README.md                  # Panduan lengkap deploy Supabase & Bot Telegram
+│       └── functions/
+│           ├── telegram-alert/        # Edge Function notifikasi darurat anti-spam
+│           └── telegram-bot/          # Edge Function perintah /status di Telegram
+├── mobile/                            # Ruang kerja aplikasi Mobile/Frontend
+└── docs/                              # Dokumentasi proyek (PRD, spesifikasi, dll.)
+    └── PRD Proyek IoT Monitoring & Otomatisasi Suhu.md
 ```
 
 ---
@@ -55,16 +58,16 @@ Smart_Temp_Monitor/
 ## 3. Cara Instalasi & Penggunaan
 
 ### A. Firmware ESP8266 (PlatformIO)
-1. Masuk ke folder `firmware/` (atau buka folder `firmware/` di VS Code agar ekstensi PlatformIO langsung mengenali `platformio.ini`).
-2. Salin `firmware/include/secrets.example.h` menjadi `firmware/include/secrets.h`, lalu isi:
+1. Masuk ke folder `backend/firmware/` (atau buka folder `backend/firmware/` di VS Code agar ekstensi PlatformIO langsung mengenali `platformio.ini`).
+2. Salin `backend/firmware/include/secrets.example.h` menjadi `backend/firmware/include/secrets.h`, lalu isi:
    - `WIFI_SSID` & `WIFI_PASSWORD` (wajib 2.4 GHz)
    - `MQTT_HOST` (default `broker.emqx.io`) & `MQTT_TOPIC_PREFIX`
    - `SUPABASE_URL` & `SUPABASE_ANON_KEY` (mendukung format baru `sb_publishable_...` maupun JWT `anon` key)
-3. *(Jika baru clone dari GitHub)* Folder `firmware/.pio/` tidak ikut disimpan di Git. Instal 10 library yang tercantum di header `firmware/platformio.ini` ke `firmware/.pio/custom_libs` menggunakan `pio pkg install -e nodemcuv2 --no-save --skip-dependencies -l "<nama_library>"` (lalu pindahkan isi `.pio/libdeps/nodemcuv2` ke `.pio/custom_libs`), atau aktifkan `lib_deps` standar PlatformIO bila environment global tidak bermasalah.
-4. Sesuaikan flag komponen di `firmware/include/config.h` bila ada komponen yang tidak terpasang.
+3. *(Jika baru clone dari GitHub)* Folder `backend/firmware/.pio/` tidak ikut disimpan di Git. Instal 10 library yang tercantum di header `backend/firmware/platformio.ini` ke `backend/firmware/.pio/custom_libs` menggunakan `pio pkg install -e nodemcuv2 --no-save --skip-dependencies -l "<nama_library>"` (lalu pindahkan isi `.pio/libdeps/nodemcuv2` ke `.pio/custom_libs`), atau aktifkan `lib_deps` standar PlatformIO bila environment global tidak bermasalah.
+4. Sesuaikan flag komponen di `backend/firmware/include/config.h` bila ada komponen yang tidak terpasang.
 5. Build & upload ke NodeMCU (port terdeteksi otomatis, atau atur `upload_port` jika perlu):
    ```powershell
-   cd firmware
+   cd backend/firmware
    pio run -e nodemcuv2 -t upload
    pio device monitor -b 115200
    ```
@@ -78,13 +81,13 @@ Smart_Temp_Monitor/
 
 7. Untuk memindai ulang perangkat keras I2C/OneWire/DHT/PIR kapan saja (`SCAN` atau `PIR D0`):
    ```powershell
-   cd firmware
+   cd backend/firmware
    pio run -e scanner -t upload
    ```
 
 ### B. Backend Supabase & Bot Telegram
-Ikuti panduan lengkap di [`supabase/README.md`](supabase/README.md) untuk:
-1. Menjalankan `supabase/schema.sql` di Supabase SQL Editor.
+Ikuti panduan lengkap di [`backend/supabase/README.md`](backend/supabase/README.md) untuk:
+1. Menjalankan `backend/supabase/schema.sql` di Supabase SQL Editor.
 2. Membuat bot di `@BotFather` dan men-deploy Edge Function `telegram-alert` (dan opsional `telegram-bot`).
 3. Mengaktifkan Database Webhook pada tabel `public.temperature_logs` (`INSERT`).
 
