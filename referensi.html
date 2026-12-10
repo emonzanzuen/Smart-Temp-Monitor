@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home App - Living Room</title>
+  <!-- Memuat Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat Font Inter dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Pengaturan dasar font dan latar belakang halaman luar */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background-color: #0B0C0E;
+      background-image: radial-gradient(circle at 50% 25%, #1A1D24 0%, #0B0C0E 70%);
+      color: #FFFFFF;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 12px;
+      overflow-x: hidden;
+    }
+
+    /* Frame Mockup Smartphone Modern (iPhone Style) */
+    .phone-frame {
+      width: 100%;
+      max-width: 392px;
+      background: #121316;
+      border-radius: 52px;
+      padding: 12px;
+      position: relative;
+      box-shadow:
+        0 0 0 2px #2A2D35,
+        0 0 0 6px #17181C,
+        0 30px 70px rgba(0, 0, 0, 0.75),
+        inset 0 0 20px rgba(255, 255, 255, 0.02);
+    }
+
+    /* Layar dalam aplikasi */
+    .phone-screen {
+      background-color: #121316;
+      border-radius: 42px;
+      padding: 14px 18px 18px 18px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+      width: 104px;
+      height: 28px;
+      background: #000000;
+      border-radius: 999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      box-shadow: inset 0 0 2px rgba(255,255,255,0.1);
+    }
+
+    .dynamic-island::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #202840 0%, #090B12 70%);
+      box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.15);
+    }
+
+    /* Kartu gelap khas aplikasi */
+    .app-card {
+      background-color: #1C1E23;
+      border: 1px solid rgba(255, 255, 255, 0.055);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Efek cahaya lampu meja */
+    .lamp-glow {
+      filter: drop-shadow(0 0 14px rgba(255, 208, 21, 0.65)) drop-shadow(0 0 28px rgba(255, 190, 0, 0.35));
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .lamp-off {
+      filter: none;
+      opacity: 0.4;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Saklar Toggle Besar */
+    .light-toggle-track {
+      width: 100%;
+      max-width: 122px;
+      height: 40px;
+      background: #14161A;
+      border-radius: 999px;
+      padding: 4px;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+      transition: background-color 0.3s ease;
+    }
+
+    .light-toggle-thumb {
+      width: 56px;
+      height: 30px;
+      border-radius: 999px;
+      background: #FFD015;
+      box-shadow: 0 0 12px rgba(255, 208, 21, 0.45);
+      transform: translateX(56px);
+      transition: transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .light-toggle-track.is-off .light-toggle-thumb {
+      transform: translateX(0px);
+      background: #4A4E59;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Efek cahaya gauge suhu & kelembapan */
+    .temp-arc-glow {
+      filter: drop-shadow(0 0 10px rgba(255, 150, 30, 0.35));
+    }
+
+    .humidity-arc-glow {
+      filter: drop-shadow(0 0 8px rgba(30, 227, 207, 0.6));
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Thumb slider suhu */
+    .slider-thumb-group {
+      cursor: grab;
+    }
+
+    .slider-thumb-group:active {
+      cursor: grabbing;
+    }
+
+    /* Toast notifikasi internal */
+    .toast-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(34, 37, 45, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      width: max-content;
+      max-width: 88%;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsif untuk layar ponsel kecil */
+    @media (max-width: 420px) {
+      body {
+        padding: 8px;
+      }
+      .phone-frame {
+        border-radius: 40px;
+        padding: 8px;
+      }
+      .phone-screen {
+        border-radius: 34px;
+        padding: 12px 14px 14px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Frame Mockup Smartphone -->
+  <div class="phone-frame">
+    <div class="phone-screen">
+
+      <!-- Toast Notifikasi Interaktif -->
+      <div id="toastBanner" class="toast-banner" role="status" aria-live="polite">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toastMessage">Living Room temperature updated</span>
+      </div>
+
+      <!-- 1. Status Bar & Dynamic Island -->
+      <div class="flex items-center justify-between px-2 pt-0.5 pb-1">
+        <!-- Jam -->
+        <span class="text-[14px] font-semibold tracking-tight text-white w-14 pl-1">9:41</span>
+        
+        <!-- Dynamic Island -->
+        <div class="dynamic-island"></div>
+        
+        <!-- Ikon Sinyal, Wi-Fi, dan Baterai -->
+        <div class="flex items-center justify-end gap-1.5 w-16 pr-1 text-white">
+          <!-- Sinyal -->
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 12" fill="currentColor">
+            <rect x="0" y="8" width="2.5" height="4" rx="0.8"/>
+            <rect x="4" y="5.5" width="2.5" height="6.5" rx="0.8"/>
+            <rect x="8" y="3" width="2.5" height="9" rx="0.8"/>
+            <rect x="12" y="0.5" width="2.5" height="11.5" rx="0.8"/>
+          </svg>
+          <!-- Wi-Fi -->
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+          <!-- Baterai -->
+          <div class="flex items-center">
+            <div class="w-[20px] h-[10px] border border-white/80 rounded-[3px] p-[1.5px] flex items-center">
+              <div class="w-full h-full bg-white rounded-[1px]"></div>
+            </div>
+            <div class="w-[1.5px] h-[4px] bg-white/80 rounded-r-sm ml-[1px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Header Card (Avatar, Sapaan, Lonceng Notifikasi) -->
+      <header class="app-card rounded-[28px] p-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <!-- Avatar Ilustrasi Karakter Berkacamata (SVG) -->
+          <div class="w-12 h-12 rounded-full bg-white overflow-hidden shrink-0 border border-white/10 shadow-inner">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <!-- Latar putih bersih -->
+              <rect width="100" height="100" fill="#F8FAFC"/>
+              <!-- Baju kotak-kotak merah-biru -->
+              <path d="M18 100 C20 78, 34 72, 50 72 C66 72, 80 78, 82 100 Z" fill="#C82829"/>
+              <path d="M28 76 L28 100 M42 73 L42 100 M58 73 L58 100 M72 76 L72 100" stroke="#1E3A5F" stroke-width="4" opacity="0.75"/>
+              <path d="M20 86 L80 86 M18 96 L82 96" stroke="#1E3A5F" stroke-width="3.5" opacity="0.65"/>
+              <!-- Leher -->
+              <rect x="43" y="61" width="14" height="15" rx="5" fill="#F2C9A5"/>
+              <!-- Rambut belakang -->
+              <path d="M26 42 C24 20, 40 12, 54 14 C72 16, 78 30, 74 48 C72 56, 68 58, 66 56 L34 56 C28 56, 26 48, 26 42 Z" fill="#231815"/>
+              <!-- Wajah -->
+              <path d="M32 38 C32 24, 68 24, 68 38 C68 56, 60 66, 50 66 C40 66, 32 56, 32 38 Z" fill="#FAD7B8"/>
+              <!-- Telinga -->
+              <circle cx="32" cy="46" r="4" fill="#F2C9A5"/>
+              <circle cx="68" cy="46" r="4" fill="#F2C9A5"/>
+              <!-- Poni Rambut -->
+              <path d="M29 39 C31 20, 48 14, 63 18 C72 21, 74 32, 71 42 C67 34, 61 29, 54 31 C49 27, 41 29, 36 37 C34 33, 31 35, 29 39 Z" fill="#2A1C18"/>
+              <!-- Kacamata -->
+              <g stroke="#22252A" stroke-width="2.2" fill="rgba(255,255,255,0.22)">
+                <rect x="35" y="40" width="12.5" height="9.5" rx="3"/>
+                <rect x="52.5" y="40" width="12.5" height="9.5" rx="3"/>
+                <line x1="47.5" y1="44.5" x2="52.5" y2="44.5"/>
+              </g>
+              <!-- Mata -->
+              <circle cx="41.2" cy="44.8" r="1.7" fill="#1F1A17"/>
+              <circle cx="58.8" cy="44.8" r="1.7" fill="#1F1A17"/>
+              <!-- Mulut tersenyum tipis -->
+              <path d="M45 56 Q50 59.5 55 56" fill="none" stroke="#B87A62" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <!-- Teks Sapaan -->
+          <div class="flex flex-col">
+            <h1 class="text-[15px] font-semibold text-white leading-tight">Hi Denys!</h1>
+            <p class="text-[12px] text-[#8E929B] mt-0.5">Good morning</p>
+          </div>
+        </div>
+
+        <!-- Tombol Lonceng Notifikasi -->
+        <button
+          id="notifBtn"
+          type="button"
+          aria-label="Notifikasi"
+          class="w-11 h-11 rounded-full bg-[#262930] hover:bg-[#2F333C] active:scale-95 transition-all flex items-center justify-center relative border border-white/[0.04]"
+        >
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <!-- Titik Merah Notifikasi -->
+          <span id="notifDot" class="w-2 h-2 rounded-full bg-[#FF3B30] absolute top-2.5 right-2.5 ring-2 ring-[#262930] transition-opacity duration-300"></span>
+        </button>
+      </header>
+
+      <!-- 3. Kartu Utama - Kontrol Suhu (Living Room) -->
+      <section class="app-card rounded-[28px] px-5 pt-5 pb-4 flex flex-col items-center">
+        <!-- Judul & Subjudul -->
+        <h2 class="text-[18px] font-semibold text-white tracking-tight">Living Room</h2>
+        <p class="text-[12px] text-[#8E929B] mt-0.5">Samsung Smart Evaporative</p>
+
+        <!-- Gauge / Slider Melengkung Interaktif (SVG) -->
+        <div class="relative w-full max-w-[290px] mt-2 select-none">
+          <svg
+            id="tempGaugeSvg"
+            viewBox="0 0 300 220"
+            class="w-full h-auto overflow-visible touch-none"
+            role="slider"
+            aria-label="Temperature control"
+            aria-valuemin="16"
+            aria-valuemax="31"
+            aria-valuenow="21"
+          >
+            <defs>
+              <!-- Gradasi warna halus dari kiri ke kanan -->
+              <linearGradient id="tempArcGradient" x1="0%" y1="60%" x2="100%" y2="40%">
+                <stop offset="0%" stop-color="#18E0D1" />
+                <stop offset="28%" stop-color="#7BE85B" />
+                <stop offset="56%" stop-color="#FFC815" />
+                <stop offset="80%" stop-color="#FF6B00" />
+                <stop offset="100%" stop-color="#FF331F" />
+              </linearGradient>
+
+              <!-- Filter blur untuk efek cahaya lembut di belakang busur -->
+              <filter id="arcGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Lapisan cahaya lembut di belakang busur -->
+            <path
+              id="tempArcBgGlow"
+              d=""
+              fill="none"
+              stroke="url(#tempArcGradient)"
+              stroke-width="14"
+              stroke-linecap="round"
+              opacity="0.32"
+              filter="url(#arcGlow)"
+            />
+
+            <!-- Busur utama yang bisa diklik -->
+            <path
+              id="tempArcMain"
+              d=""
+              fill="none"
+              stroke="url(#tempArcGradient)"
+              stroke-width="11"
+              stroke-linecap="round"
+              class="cursor-pointer"
+            />
+
+            <!-- Area sentuh transparan lebih lebar agar mudah digeser di mobile -->
+            <path
+              id="tempArcHitArea"
+              d=""
+              fill="none"
+              stroke="transparent"
+              stroke-width="34"
+              stroke-linecap="round"
+              class="cursor-pointer"
+            />
+
+            <!-- Thumb / Knob semi-transparan -->
+            <g id="tempThumb" class="slider-thumb-group">
+              <circle
+                cx="0"
+                cy="0"
+                r="17"
+                fill="rgba(255, 255, 255, 0.24)"
+                stroke="rgba(255, 255, 255, 0.45)"
+                stroke-width="1.5"
+              />
+              <circle
+                cx="0"
+                cy="0"
+                r="6"
+                fill="rgba(255, 255, 255, 0.55)"
+              />
+            </g>
+
+            <!-- Teks Suhu Besar di Tengah -->
+            <text
+              id="tempValueText"
+              x="150"
+              y="148"
+              text-anchor="middle"
+              fill="#FFFFFF"
+              font-size="42"
+              font-weight="500"
+              letter-spacing="-1"
+            >21°C</text>
+
+            <!-- Label Temperature -->
+            <text
+              x="150"
+              y="174"
+              text-anchor="middle"
+              fill="#8E929B"
+              font-size="13"
+              font-weight="400"
+            >Temperature</text>
+
+            <!-- Label Batas Kiri (16°C) dan Kanan (31°C) -->
+            <text
+              x="44"
+              y="206"
+              text-anchor="middle"
+              fill="#8E929B"
+              font-size="12.5"
+              font-weight="400"
+            >16°C</text>
+            <text
+              x="256"
+              y="206"
+              text-anchor="middle"
+              fill="#8E929B"
+              font-size="12.5"
+              font-weight="400"
+            >31°C</text>
+          </svg>
+        </div>
+
+        <!-- Mode Selector (Auto, Cool, Heat) -->
+        <div class="w-full grid grid-cols-3 gap-2 mt-3" role="tablist" aria-label="AC Mode">
+          <button
+            type="button"
+            data-mode="Auto"
+            data-preset="21"
+            class="mode-btn py-2.5 rounded-full text-[13px] font-medium transition-all duration-200 bg-[#2B2E36] text-white shadow-sm"
+          >
+            Auto
+          </button>
+          <button
+            type="button"
+            data-mode="Cool"
+            data-preset="18"
+            class="mode-btn py-2.5 rounded-full text-[13px] font-medium transition-all duration-200 bg-transparent text-[#8E929B] hover:text-white/80"
+          >
+            Cool
+          </button>
+          <button
+            type="button"
+            data-mode="Heat"
+            data-preset="26"
+            class="mode-btn py-2.5 rounded-full text-[13px] font-medium transition-all duration-200 bg-transparent text-[#8E929B] hover:text-white/80"
+          >
+            Heat
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Grid 2 Kolom (Living Room Light & Humidity) -->
+      <section class="grid grid-cols-2 gap-3.5">
+        
+        <!-- Kartu Kiri: Living Room Light -->
+        <div class="app-card rounded-[26px] p-4 flex flex-col items-center justify-between min-h-[186px]">
+          <h3 class="text-[13px] font-medium text-[#C8CCD4] text-center">Living Room Light</h3>
+
+          <!-- Ikon Lampu Meja -->
+          <div class="my-3 flex items-center justify-center">
+            <svg id="lampIcon" class="w-12 h-12 lamp-glow" viewBox="0 0 64 64" fill="none">
+              <!-- Kap Lampu -->
+              <path
+                id="lampShade"
+                d="M21 12 H43 L49 32 C49.4 33.4 48.3 35 46.8 35 H17.2 C15.7 35 14.6 33.4 15 32 L21 12 Z"
+                fill="#FFD015"
+              />
+              <!-- Tiang Lampu -->
+              <rect id="lampStand" x="29.5" y="35" width="5" height="15" rx="2" fill="#FFD015"/>
+              <!-- Alas Lampu -->
+              <rect id="lampBase" x="20" y="49" width="24" height="5" rx="2.5" fill="#FFD015"/>
+            </svg>
+          </div>
+
+          <!-- Saklar Toggle Besar -->
+          <button
+            id="lightToggle"
+            type="button"
+            role="switch"
+            aria-checked="true"
+            aria-label="Toggle Living Room Light"
+            class="light-toggle-track"
+          >
+            <div class="light-toggle-thumb"></div>
+          </button>
+        </div>
+
+        <!-- Kartu Kanan: Humidity -->
+        <div
+          id="humidityCard"
+          class="app-card rounded-[26px] p-4 flex flex-col items-center justify-between min-h-[186px] relative group cursor-pointer"
+          title="Klik untuk menyesuaikan kelembapan"
+        >
+          <h3 class="text-[13px] font-medium text-[#C8CCD4] text-center">Humidity</h3>
+
+          <!-- Gauge Lingkaran Humidity -->
+          <div class="relative w-[118px] h-[118px] flex items-center justify-center my-1">
+            <svg viewBox="0 0 120 120" class="w-full h-full">
+              <!-- Trek Lingkaran Gelap (dengan celah kecil di bawah untuk ikon tetesan air) -->
+              <circle
+                cx="60"
+                cy="60"
+                r="46"
+                fill="none"
+                stroke="#282B33"
+                stroke-width="7"
+                stroke-linecap="round"
+                stroke-dasharray="254 35"
+                transform="rotate(112 60 60)"
+              />
+              <!-- Progres Cyan Bercahaya -->
+              <circle
+                id="humidityProgressCircle"
+                cx="60"
+                cy="60"
+                r="46"
+                fill="none"
+                stroke="#1EE3CF"
+                stroke-width="7"
+                stroke-linecap="round"
+                stroke-dasharray="254 289"
+                stroke-dashoffset="140"
+                transform="rotate(112 60 60)"
+                class="humidity-arc-glow"
+              />
+            </svg>
+
+            <!-- Angka Persentase di Tengah -->
+            <span id="humidityValueText" class="absolute text-[24px] font-medium text-white tracking-tight">45%</span>
+
+            <!-- Ikon Tetesan Air di Celah Bawah Ring -->
+            <div class="absolute bottom-[1px] left-1/2 -translate-x-1/2">
+              <svg class="w-4 h-4 text-[#1EE3CF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tombol +/- halus saat hover untuk kontrol manual -->
+          <div class="flex items-center gap-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute bottom-2.5">
+            <button
+              id="humMinusBtn"
+              type="button"
+              aria-label="Kurangi kelembapan"
+              class="w-6 h-6 rounded-full bg-[#282B33] hover:bg-[#353944] text-white/80 text-xs flex items-center justify-center"
+            >-</button>
+            <button
+              id="humPlusBtn"
+              type="button"
+              aria-label="Tambah kelembapan"
+              class="w-6 h-6 rounded-full bg-[#282B33] hover:bg-[#353944] text-white/80 text-xs flex items-center justify-center"
+            >+</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 5. Bottom Navigation Bar -->
+      <nav class="bg-[#1A1C21] border border-white/[0.05] rounded-full p-1.5 flex items-center justify-between mt-1 shadow-lg" aria-label="Navigasi Utama">
+        <!-- Tab Home (Aktif Default) -->
+        <button
+          type="button"
+          data-nav="Home"
+          class="nav-btn flex-1 h-12 rounded-full flex items-center justify-center transition-all duration-300 bg-[#282C35] text-[#6495ED]"
+          aria-label="Home"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </button>
+
+        <!-- Tab Kalender / Jadwal -->
+        <button
+          type="button"
+          data-nav="Schedule"
+          class="nav-btn flex-1 h-12 rounded-full flex items-center justify-center transition-all duration-300 bg-transparent text-[#8E929B] hover:text-white"
+          aria-label="Schedule"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="16.5" rx="3"/>
+            <line x1="16" y1="2.5" x2="16" y2="6.5"/>
+            <line x1="8" y1="2.5" x2="8" y2="6.5"/>
+            <line x1="3" y1="9.5" x2="21" y2="9.5"/>
+          </svg>
+        </button>
+
+        <!-- Tab Pengaturan (Heksagon dengan titik di tengah) -->
+        <button
+          type="button"
+          data-nav="Settings"
+          class="nav-btn flex-1 h-12 rounded-full flex items-center justify-center transition-all duration-300 bg-transparent text-[#8E929B] hover:text-white"
+          aria-label="Settings"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5L12 2.5z"/>
+            <circle cx="12" cy="12" r="2.2"/>
+          </svg>
+        </button>
+      </nav>
+
+      <!-- Home Indicator Bar iPhone -->
+      <div class="w-32 h-1 bg-white/25 rounded-full mx-auto mt-0.5"></div>
+
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Inisialisasi seluruh fitur interaktif aplikasi Smart Home
+     */
+    (function () {
+      // --- Utilitas Toast Notifikasi ---
+      const toastBanner = document.getElementById('toastBanner');
+      const toastMessage = document.getElementById('toastMessage');
+      let toastTimeout = null;
+
+      function showToast(message) {
+        toastMessage.textContent = message;
+        toastBanner.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.remove('show');
+        }, 2200);
+      }
+
+      // --- 1. Tombol Notifikasi ---
+      const notifBtn = document.getElementById('notifBtn');
+      const notifDot = document.getElementById('notifDot');
+      notifBtn.addEventListener('click', () => {
+        notifDot.style.opacity = '0';
+        showToast('Air quality is optimal • Filter 92% clean');
+      });
+
+      // --- 2. Gauge / Slider Suhu Melengkung Interaktif ---
+      const svg = document.getElementById('tempGaugeSvg');
+      const arcMain = document.getElementById('tempArcMain');
+      const arcBgGlow = document.getElementById('tempArcBgGlow');
+      const arcHitArea = document.getElementById('tempArcHitArea');
+      const thumbGroup = document.getElementById('tempThumb');
+      const tempValueText = document.getElementById('tempValueText');
+
+      // Parameter geometri busur (230 derajat dari kiri bawah ke kanan bawah)
+      const cx = 150;
+      const cy = 140;
+      const radius = 104;
+      const startAngleDeg = 155; // Kiri bawah
+      const endAngleDeg = 385;   // Kanan bawah (25 deg)
+      const totalAngleDeg = endAngleDeg - startAngleDeg; // 230 deg
+
+      const minTemp = 16;
+      const maxTemp = 31;
+      let currentTemp = 21; // Default 21°C
+
+      // Konversi derajat ke koordinat kartesius (x, y)
+      function polarToCartesian(centerX, centerY, r, angleInDegrees) {
+        const angleInRadians = (angleInDegrees * Math.PI) / 180.0;
+        return {
+          x: centerX + r * Math.cos(angleInRadians),
+          y: centerY + r * Math.sin(angleInRadians),
+        };
+      }
+
+      // Membuat path SVG arc
+      function describeArc(x, y, r, startAngle, endAngle) {
+        const start = polarToCartesian(x, y, r, startAngle);
+        const end = polarToCartesian(x, y, r, endAngle);
+        const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+        return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+      }
+
+      // Render bentuk busur sekali saat awal
+      const arcPathData = describeArc(cx, cy, radius, startAngleDeg, endAngleDeg);
+      arcMain.setAttribute('d', arcPathData);
+      arcBgGlow.setAttribute('d', arcPathData);
+      arcHitArea.setAttribute('d', arcPathData);
+
+      // Update posisi knob & angka suhu
+      function updateTemperatureUI(temp, syncHumidity = false) {
+        currentTemp = Math.max(minTemp, Math.min(maxTemp, Math.round(temp)));
+        const ratio = (currentTemp - minTemp) / (maxTemp - minTemp);
+        const angle = startAngleDeg + ratio * totalAngleDeg;
+        const pos = polarToCartesian(cx, cy, radius, angle);
+
+        thumbGroup.setAttribute('transform', `translate(${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})`);
+        tempValueText.textContent = `${currentTemp}°C`;
+        svg.setAttribute('aria-valuenow', currentTemp);
+
+        // Sedikit reaksi otomatis pada kelembapan jika suhu diubah manual
+        if (syncHumidity) {
+          const autoHumidity = Math.max(30, Math.min(65, Math.round(45 - (currentTemp - 21) * 1.2)));
+          updateHumidityUI(autoHumidity);
+        }
+      }
+
+      // Hitung suhu berdasarkan posisi pointer (mouse/touch) di SVG
+      function handlePointerPosition(clientX, clientY) {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = 300 / rect.width;
+        const scaleY = 220 / rect.height;
+        const x = (clientX - rect.left) * scaleX;
+        const y = (clientY - rect.top) * scaleY;
+
+        let angleDeg = (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+        if (angleDeg < 0) angleDeg += 360;
+        // Normalisasi sudut di sisi kanan bawah (0..90 -> 360..450)
+        if (angleDeg < 90) angleDeg += 360;
+
+        // Batasi sudut ke rentang busur
+        const clampedAngle = Math.max(startAngleDeg, Math.min(endAngleDeg, angleDeg));
+        const ratio = (clampedAngle - startAngleDeg) / totalAngleDeg;
+        const newTemp = minTemp + ratio * (maxTemp - minTemp);
+
+        updateTemperatureUI(newTemp, true);
+      }
+
+      // Event listener Drag (Mouse & Touch)
+      let isDragging = false;
+
+      function startDrag(e) {
+        isDragging = true;
+        const point = e.touches ? e.touches[0] : e;
+        handlePointerPosition(point.clientX, point.clientY);
+      }
+
+      function onDrag(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        const point = e.touches ? e.touches[0] : e;
+        handlePointerPosition(point.clientX, point.clientY);
+      }
+
+      function endDrag() {
+        isDragging = false;
+      }
+
+      arcHitArea.addEventListener('mousedown', startDrag);
+      thumbGroup.addEventListener('mousedown', startDrag);
+      window.addEventListener('mousemove', onDrag);
+      window.addEventListener('mouseup', endDrag);
+
+      arcHitArea.addEventListener('touchstart', startDrag, { passive: true });
+      thumbGroup.addEventListener('touchstart', startDrag, { passive: true });
+      window.addEventListener('touchmove', onDrag, { passive: false });
+      window.addEventListener('touchend', endDrag);
+
+      // Inisialisasi posisi default (21°C)
+      updateTemperatureUI(21, false);
+
+      // --- 3. Mode Selector (Auto, Cool, Heat) ---
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => {
+            b.classList.remove('bg-[#2B2E36]', 'text-white', 'shadow-sm');
+            b.classList.add('bg-transparent', 'text-[#8E929B]');
+          });
+          btn.classList.remove('bg-transparent', 'text-[#8E929B]');
+          btn.classList.add('bg-[#2B2E36]', 'text-white', 'shadow-sm');
+
+          const mode = btn.dataset.mode;
+          const preset = parseInt(btn.dataset.preset, 10);
+          updateTemperatureUI(preset, true);
+          showToast(`Mode switched to ${mode} (${preset}°C)`);
+        });
+      });
+
+      // --- 4. Toggle Lampu Living Room ---
+      const lightToggle = document.getElementById('lightToggle');
+      const lampIcon = document.getElementById('lampIcon');
+      const lampParts = [
+        document.getElementById('lampShade'),
+        document.getElementById('lampStand'),
+        document.getElementById('lampBase'),
+      ];
+      let isLightOn = true;
+
+      lightToggle.addEventListener('click', () => {
+        isLightOn = !isLightOn;
+        lightToggle.classList.toggle('is-off', !isLightOn);
+        lightToggle.setAttribute('aria-checked', String(isLightOn));
+
+        if (isLightOn) {
+          lampIcon.classList.remove('lamp-off');
+          lampIcon.classList.add('lamp-glow');
+          lampParts.forEach((p) => p.setAttribute('fill', '#FFD015'));
+          showToast('Living Room Light turned ON');
+        } else {
+          lampIcon.classList.remove('lamp-glow');
+          lampIcon.classList.add('lamp-off');
+          lampParts.forEach((p) => p.setAttribute('fill', '#6E727D'));
+          showToast('Living Room Light turned OFF');
+        }
+      });
+
+      // --- 5. Gauge Humidity Interaktif ---
+      const humidityProgressCircle = document.getElementById('humidityProgressCircle');
+      const humidityValueText = document.getElementById('humidityValueText');
+      const humMinusBtn = document.getElementById('humMinusBtn');
+      const humPlusBtn = document.getElementById('humPlusBtn');
+      const humidityCard = document.getElementById('humidityCard');
+
+      const maxArcLength = 254; // Panjang busur aktif pada lingkaran r=46 dengan celah bawah
+      let currentHumidity = 45;
+
+      function updateHumidityUI(value) {
+        currentHumidity = Math.max(10, Math.min(95, value));
+        const offset = maxArcLength - (currentHumidity / 100) * maxArcLength;
+        humidityProgressCircle.style.strokeDashoffset = offset.toFixed(1);
+        humidityValueText.textContent = `${currentHumidity}%`;
+      }
+
+      humMinusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateHumidityUI(currentHumidity - 5);
+      });
+
+      humPlusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateHumidityUI(currentHumidity + 5);
+      });
+
+      humidityCard.addEventListener('click', () => {
+        const nextVal = currentHumidity >= 65 ? 35 : currentHumidity + 5;
+        updateHumidityUI(nextVal);
+      });
+
+      // Inisialisasi default 45%
+      updateHumidityUI(45);
+
+      // --- 6. Bottom Navigation Bar ---
+      const navButtons = document.querySelectorAll('.nav-btn');
+      navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          navButtons.forEach((b) => {
+            b.classList.remove('bg-[#282C35]', 'text-[#6495ED]');
+            b.classList.add('bg-transparent', 'text-[#8E929B]');
+          });
+          btn.classList.remove('bg-transparent', 'text-[#8E929B]');
+          btn.classList.add('bg-[#282C35]', 'text-[#6495ED]');
+
+          const tabName = btn.dataset.nav;
+          if (tabName !== 'Home') {
+            showToast(`Viewing ${tabName}`);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
