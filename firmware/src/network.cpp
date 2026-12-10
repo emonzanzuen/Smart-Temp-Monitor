@@ -129,11 +129,19 @@ namespace {
     }
 
     unsigned long now = millis();
+    if (now < WIFI_BOOT_DELAY_MS) {
+      return;
+    }
     if (now - g_lastWifiAttemptMs >= 10000UL || g_lastWifiAttemptMs == 0) {
       g_lastWifiAttemptMs = now;
-      Serial.printf("[WIFI] Connecting to '%s'...\n", WIFI_SSID);
+      Serial.printf("[WIFI] Connecting to '%s' (TX=%.1f dBm, 11g)...\n", WIFI_SSID, WIFI_TX_POWER_DBM);
+      Serial.flush();
       WiFi.mode(WIFI_STA);
+      WiFi.setPhyMode(WIFI_PHY_MODE_11G);
+      WiFi.setOutputPower(WIFI_TX_POWER_DBM);
       WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+      Serial.println(F("[WIFI] WiFi.begin() returned, waiting for AP..."));
+      Serial.flush();
     }
   }
 
@@ -199,8 +207,6 @@ namespace {
       return;
     }
     g_lastSupaPostMs = now;
-    g_lastSupaTemp = state.temperatureC;
-    g_lastSupaAlert = state.alertLevel;
 
     // Matikan sementara tone buzzer saat TLS handshake untuk menjaga kestabilan daya & CPU
 #if HAS_BUZZER && BUZZER_PASSIVE
@@ -284,7 +290,11 @@ void begin(SystemState& state) {
   } else {
     WiFi.persistent(false);
     WiFi.setAutoReconnect(true);
-    ensureWifi(state);
+    WiFi.mode(WIFI_STA);
+    WiFi.setPhyMode(WIFI_PHY_MODE_11G);
+    WiFi.setOutputPower(WIFI_TX_POWER_DBM);
+    Serial.printf("[WIFI] Scheduled connect to '%s' after %lu ms (TX=%.1f dBm, 11g)\n",
+                  WIFI_SSID, WIFI_BOOT_DELAY_MS, WIFI_TX_POWER_DBM);
   }
 
   if (!state.supaConfigured) {

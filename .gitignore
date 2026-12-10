@@ -30,3 +30,7 @@ build/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Catatan lokal & aturan agen (tidak ikut repo publik)
+HANDOVER_FRONTEND.md
+GEMINI.md

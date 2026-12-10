@@ -15,11 +15,11 @@ function formatWIB(isoDate?: string): string {
     minute: "2-digit",
     hour12: false,
   }).format(date);
-  return `${formatted.replace(".", ":")} WIB`;
+  return `${formatted.replace(/\./g, ":")} WIB`;
 }
 
 async function replyTelegram(botToken: string, chatId: number | string, text: string) {
-  await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+  const resp = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -28,6 +28,7 @@ async function replyTelegram(botToken: string, chatId: number | string, text: st
       parse_mode: "Markdown",
     }),
   });
+  await resp.text();
 }
 
 Deno.serve(async (req: Request) => {

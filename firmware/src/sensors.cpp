@@ -17,8 +17,10 @@ static unsigned long g_dsReqMs = 0;
 #endif
 
 static unsigned long g_lastReadMs = 0;
+#if USE_SIMULATED_SENSOR
 static float g_simTemp = 28.5f;
 static float g_simHum = 65.0f;
+#endif
 
 namespace Sensors {
 
@@ -44,13 +46,8 @@ void begin() {
 
 #if HAS_PIR
   pinMode(PIN_PIR, INPUT);
-  Serial.println(F("[SENSORS] PIR sensor: initialized"));
+  Serial.printf("[SENSORS] PIR sensor (GPIO%d): initialized\n", PIN_PIR);
 #endif
-}
-
-void setSimulatedValues(float tempC, float humPct) {
-  g_simTemp = tempC;
-  g_simHum = humPct;
 }
 
 bool update(SystemState& state) {

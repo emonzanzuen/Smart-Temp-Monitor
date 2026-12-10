@@ -1,0 +1,15 @@
+{
+	"folders": [
+		{
+			"name": "Firmware (ESP8266 - PlatformIO)",
+			"path": "firmware"
+		},
+		{
+			"name": "Smart_Temp_Monitor (Monorepo Root)",
+			"path": "."
+		}
+	],
+	"settings": {
+		"platformio-ide.autoRebuildAutocompleteIndex": true
+	}
+}

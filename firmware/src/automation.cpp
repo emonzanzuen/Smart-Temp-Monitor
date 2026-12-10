@@ -1,6 +1,7 @@
 #include "automation.h"
 #include "config.h"
 #include <EEPROM.h>
+#include <stddef.h>
 
 namespace {
   struct PersistedSettings {
@@ -10,13 +11,13 @@ namespace {
     uint8_t  checksum;
   };
 
-  constexpr uint32_t EEPROM_MAGIC = 0x53544D31; // "STM1"
+  constexpr uint32_t EEPROM_MAGIC = 0x53544D32; // "STM2"
   constexpr size_t   EEPROM_SIZE  = 64;
 
   uint8_t calcChecksum(const PersistedSettings& s) {
     const uint8_t* p = reinterpret_cast<const uint8_t*>(&s);
     uint8_t sum = 0;
-    for (size_t i = 0; i < sizeof(PersistedSettings) - 1; i++) {
+    for (size_t i = 0; i < offsetof(PersistedSettings, checksum); i++) {
       sum ^= p[i];
     }
     return sum;

@@ -37,7 +37,7 @@ function formatWIB(isoDate?: string): string {
     minute: "2-digit",
     hour12: false,
   }).format(date);
-  return `${formatted.replace(".", ":")} WIB`;
+  return `${formatted.replace(/\./g, ":")} WIB`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -109,16 +109,19 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const envCooldown = Number(Deno.env.get("ALERT_COOLDOWN_SECONDS") ?? "180");
+  const supabase = (!isTest && supabaseUrl && serviceRoleKey)
+    ? createClient(supabaseUrl, serviceRoleKey)
+    : null;
+  let cooldownSec = envCooldown;
 
-  if (!isTest && supabaseUrl && serviceRoleKey) {
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+  if (supabase) {
     const { data: state } = await supabase
       .from("alert_cooldown")
       .select("last_sent_at, cooldown_seconds")
       .eq("id", 1)
       .maybeSingle();
 
-    const cooldownSec = state?.cooldown_seconds ?? envCooldown;
+    cooldownSec = state?.cooldown_seconds ?? envCooldown;
     if (state?.last_sent_at) {
       const elapsedSec = (Date.now() - new Date(state.last_sent_at).getTime()) / 1000;
       if (elapsedSec < cooldownSec) {
@@ -131,10 +134,6 @@ Deno.serve(async (req: Request) => {
         );
       }
     }
-
-    await supabase
-      .from("alert_cooldown")
-      .upsert({ id: 1, last_sent_at: new Date().toISOString(), cooldown_seconds: cooldownSec });
   }
 
   const thresholdLabel = Deno.env.get("ALERT_THRESHOLD_LABEL") ?? "30";
@@ -167,6 +166,12 @@ Deno.serve(async (req: Request) => {
       status: 502,
       headers: { "Content-Type": "application/json" },
     });
+  }
+
+  if (supabase) {
+    await supabase
+      .from("alert_cooldown")
+      .upsert({ id: 1, last_sent_at: new Date().toISOString(), cooldown_seconds: cooldownSec });
   }
 
   return new Response(JSON.stringify({ status: "sent", telegram_message_id: tgResult.result?.message_id }), {
