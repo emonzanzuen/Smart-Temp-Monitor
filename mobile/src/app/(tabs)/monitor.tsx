@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Droplets, Fan, Thermometer } from 'lucide-react-native';
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
 import { DeviceAlertBanner } from '../../components/dashboard/DeviceAlertBanner';
-import { PirMonitorCard } from '../../components/monitor/PirMonitorCard';
+import { PirStatusCard } from '../../components/monitor/PirStatusCard';
 import { TempTrendChart } from '../../components/monitor/TempTrendChart';
 import { theme } from '../../constants/theme';
 import { fetchMonitorSeries } from '../../services/supabase';
@@ -29,6 +29,9 @@ export default function MonitorScreen() {
   const mode = useIotStore((s) => s.mode);
   const status = useIotStore((s) => s.status);
   const threshold = useIotStore((s) => s.threshold);
+  const pir = useIotStore((s) => s.pir);
+  const lastPirDetectedAt = useIotStore((s) => s.lastPirDetectedAt);
+  const pirLog = useIotStore((s) => s.pirLog);
   const realtimeHistory = useIotStore((s) => s.realtimeHistory);
   const demoMode = useIotStore((s) => s.demoMode);
 
@@ -162,8 +165,13 @@ export default function MonitorScreen() {
           onRefresh={handleRefresh}
         />
 
-        {/* Modul Sensor PIR AM312 + Log Gerakan */}
-        <PirMonitorCard />
+        {/* Modul Sensor PIR AM312 */}
+        <PirStatusCard
+          detected={pir}
+          lastDetectedAt={lastPirDetectedAt}
+          automationActive={mode === 'AUTO'}
+          pirLog={pirLog}
+        />
       </ScrollView>
     </SafeAreaView>
   );

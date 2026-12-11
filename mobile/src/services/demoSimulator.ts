@@ -81,6 +81,8 @@ function buildPayload(): SensorPayload {
     pir: sim.pir,
     rssi: Math.round(sim.rssi),
     link_speed: estimateLinkSpeed(sim.rssi),
+    ssid: 'SMKN1_IoT_Lab',
+    ip: '192.168.1.45',
     hw: {
       ds18b20: true,
       dht11: true,

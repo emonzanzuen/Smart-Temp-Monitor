@@ -33,6 +33,8 @@ interface IotState {
   mqttLatencyMs: number | null;
   wifiRssi: number | null;
   wifiLinkSpeedMbps: number | null;
+  wifiSsid: string;
+  wifiIp: string;
   demoMode: boolean;
   hasReceivedSensorData: boolean;
   lastUpdated: number | null;
@@ -105,6 +107,8 @@ export const useIotStore = create<IotState>((set, get) => ({
   mqttLatencyMs: null,
   wifiRssi: null,
   wifiLinkSpeedMbps: null,
+  wifiSsid: 'SMKN1_IoT_Lab',
+  wifiIp: '192.168.1.45',
   demoMode: false,
   hasReceivedSensorData: false,
   lastUpdated: null,
@@ -254,6 +258,8 @@ export const useIotStore = create<IotState>((set, get) => ({
       wifiRssi: typeof payload.rssi === 'number' ? payload.rssi : prev.wifiRssi,
       wifiLinkSpeedMbps:
         typeof payload.link_speed === 'number' ? payload.link_speed : prev.wifiLinkSpeedMbps,
+      wifiSsid: typeof payload.ssid === 'string' && payload.ssid.trim() ? payload.ssid : prev.wifiSsid,
+      wifiIp: typeof payload.ip === 'string' && payload.ip.trim() ? payload.ip : prev.wifiIp,
       hw: payload.hw ? { ...prev.hw, ...payload.hw } : prev.hw,
       connectionStatus: 'online',
       hasReceivedSensorData: true,

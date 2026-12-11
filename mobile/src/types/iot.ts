@@ -28,6 +28,8 @@ export interface SensorPayload {
   pir: boolean;
   rssi?: number;
   link_speed?: number;
+  ssid?: string;
+  ip?: string;
   hw?: HardwareFlags;
 }
 

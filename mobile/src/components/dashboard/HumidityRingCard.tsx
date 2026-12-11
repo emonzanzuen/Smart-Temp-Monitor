@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Droplet } from 'lucide-react-native';
+import { Droplets } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 import { useIotStore } from '../../store/useIotStore';
 
@@ -70,7 +70,7 @@ export function HumidityRingCard() {
         </View>
 
         <View style={styles.dropIcon} pointerEvents="none">
-          <Droplet size={15} color={theme.colors.humidityAccent} strokeWidth={2.2} />
+          <Droplets size={15} color={theme.colors.humidityAccent} strokeWidth={2.2} />
         </View>
       </View>
 
