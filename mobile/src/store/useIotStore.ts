@@ -53,7 +53,12 @@ interface IotState {
   setDemoMode: (enabled: boolean) => void;
   seedRealtimeHistory: (points: ChartDataPoint[]) => void;
   setPendingFanCommand: (pending: boolean) => void;
-  addNotification: (severity: NotificationSeverity, title: string, message: string) => void;
+  addNotification: (
+    severity: NotificationSeverity,
+    title: string,
+    message: string,
+    sendPush?: boolean
+  ) => void;
   markAllNotificationsRead: () => void;
 }
 
@@ -118,19 +123,48 @@ export const useIotStore = create<IotState>((set, get) => ({
     let nextPirLog = prev.pirLog;
     let nextLastPir = prev.lastPirDetectedAt;
 
-    // Catat log PIR saat terjadi transisi gerakan terdeteksi
+    const nextSuhu = typeof payload.suhu === 'number' ? payload.suhu : prev.suhu;
+    const nextHum = typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan;
+    const nextFan: FanState = payload.kipas === 'ON' ? 'ON' : 'OFF';
+    const nextMode: ControlMode = payload.mode === 'MANUAL' ? 'MANUAL' : 'AUTO';
+    const nextStatus: AlertStatus = payload.status ?? prev.status;
+    const nextSensorOk = payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true;
+    const pushQueue: { title: string; message: string }[] = [];
+
+    const recordAlert = (
+      id: string,
+      severity: NotificationSeverity,
+      title: string,
+      message: string
+    ) => {
+      nextNotifications.unshift({
+        id,
+        severity,
+        title,
+        message,
+        timestamp: now,
+        read: false,
+      });
+      pushQueue.push({ title, message });
+    };
+
+    // Catat log & notifikasi PIR saat terjadi transisi gerakan terdeteksi
     if (payload.pir && (!prev.pir || !prev.hasReceivedSensorData)) {
       nextLastPir = now;
       nextPirLog = [
         { id: `pir-${now}`, detected: true, timestamp: now },
         ...prev.pirLog,
       ].slice(0, 10);
-    }
 
-    const nextSuhu = typeof payload.suhu === 'number' ? payload.suhu : prev.suhu;
-    const nextHum = typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan;
-    const nextFan: FanState = payload.kipas === 'ON' ? 'ON' : 'OFF';
-    const nextStatus: AlertStatus = payload.status ?? prev.status;
+      if (prev.hasReceivedSensorData) {
+        recordAlert(
+          `pir-alert-${now}`,
+          'warning',
+          'Ada Orang Terdeteksi',
+          'Sensor PIR AM312 mendeteksi keberadaan orang di ruangan.'
+        );
+      }
+    }
 
     // Notifikasi bertingkat setiap melewati >30°C, >35°C, >40°C, dst. (+5°C)
     const currentMilestone = getTempAlertMilestone(nextSuhu);
@@ -140,18 +174,13 @@ export const useIotStore = create<IotState>((set, get) => ({
       currentMilestone !== null &&
       (prev.lastAlertMilestone === null || currentMilestone > prev.lastAlertMilestone)
     ) {
-      const title = `Suhu Di Atas ${currentMilestone}°C!`;
-      const message = `Suhu ruangan mencapai ${nextSuhu.toFixed(1)}°C • Kipas ${nextFan} (${payload.mode ?? prev.mode}).`;
-      nextNotifications.unshift({
-        id: `heat-${currentMilestone}-${now}`,
-        severity: 'critical',
-        title,
-        message,
-        timestamp: now,
-        read: false,
-      });
+      recordAlert(
+        `heat-${currentMilestone}-${now}`,
+        'critical',
+        `Suhu Di Atas ${currentMilestone}°C!`,
+        `Suhu ruangan mencapai ${nextSuhu.toFixed(1)}°C • Kipas ${nextFan} (${nextMode}).`
+      );
       nextAlertMilestone = currentMilestone;
-      void sendLocalPushNotification(title, message);
     } else if (nextSuhu <= 29.5) {
       nextAlertMilestone = null;
     } else if (
@@ -162,16 +191,40 @@ export const useIotStore = create<IotState>((set, get) => ({
       nextAlertMilestone = currentMilestone;
     }
 
-    // Catat perubahan otomatis kipas
-    if (prev.hasReceivedSensorData && payload.kipas !== prev.kipas) {
-      nextNotifications.unshift({
-        id: `fan-${now}`,
-        severity: 'info',
-        title: `Kipas ${payload.kipas === 'ON' ? 'Menyala' : 'Mati'}`,
-        message: `Status kipas berubah ke ${payload.kipas} (Mode ${payload.mode}).`,
-        timestamp: now,
-        read: false,
-      });
+    // Notifikasi perubahan kipas ON / OFF
+    if (prev.hasReceivedSensorData && nextFan !== prev.kipas) {
+      recordAlert(
+        `fan-${now}`,
+        'info',
+        `Kipas ${nextFan === 'ON' ? 'Menyala' : 'Mati'}`,
+        `Status kipas berubah ke ${nextFan} (Mode ${nextMode}).`
+      );
+    }
+
+    // Notifikasi perubahan mode operasi AUTO / MANUAL
+    if (prev.hasReceivedSensorData && nextMode !== prev.mode) {
+      recordAlert(
+        `mode-${now}`,
+        'info',
+        `Mode ${nextMode} Aktif`,
+        nextMode === 'AUTO'
+          ? 'Kipas kembali mengikuti otomatisasi batas suhu.'
+          : 'Kipas kini dikendalikan secara manual.'
+      );
+    }
+
+    // Notifikasi jika sensor suhu bermasalah
+    if (prev.hasReceivedSensorData && !nextSensorOk && prev.sensorOk) {
+      recordAlert(
+        `sensor-err-${now}`,
+        'warning',
+        'Sensor Suhu Bermasalah',
+        'Pembacaan sensor DS18B20/DHT11 gagal. Periksa sambungan kabel.'
+      );
+    }
+
+    for (const item of pushQueue) {
+      void sendLocalPushNotification(item.title, item.message);
     }
 
     const cutoff15m = now - 15 * 60 * 1000;
@@ -191,11 +244,11 @@ export const useIotStore = create<IotState>((set, get) => ({
       suhu: nextSuhu,
       kelembapan: nextHum,
       kipas: nextFan,
-      mode: payload.mode === 'MANUAL' ? 'MANUAL' : 'AUTO',
+      mode: nextMode,
       threshold: typeof payload.threshold === 'number' ? payload.threshold : prev.threshold,
       status: nextStatus,
       buzzerMuted: Boolean(payload.buzzer_muted),
-      sensorOk: payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true,
+      sensorOk: nextSensorOk,
       hasHumidity: payload.has_humidity !== undefined ? Boolean(payload.has_humidity) : true,
       pir: Boolean(payload.pir),
       wifiRssi: typeof payload.rssi === 'number' ? payload.rssi : prev.wifiRssi,
@@ -219,17 +272,21 @@ export const useIotStore = create<IotState>((set, get) => ({
     const nextNotifications = [...prev.notifications];
 
     if (prev.connectionStatus !== status && status !== 'connecting') {
+      const title =
+        status === 'offline' ? 'Perangkat NodeMCU Offline' : 'Perangkat NodeMCU Online';
+      const message =
+        status === 'offline'
+          ? 'Koneksi dengan NodeMCU terputus. Periksa Wi-Fi atau daya perangkat.'
+          : 'NodeMCU kembali terhubung dan mengirim data suhu.';
       nextNotifications.unshift({
         id: `dev-${now}`,
         severity: status === 'offline' ? 'warning' : 'info',
-        title: status === 'offline' ? 'Perangkat NodeMCU Offline' : 'Perangkat NodeMCU Online',
-        message:
-          status === 'offline'
-            ? 'Koneksi dengan NodeMCU terputus. Periksa Wi-Fi atau daya perangkat.'
-            : 'NodeMCU kembali terhubung dan mengirim data suhu.',
+        title,
+        message,
         timestamp: now,
         read: false,
       });
+      void sendLocalPushNotification(title, message);
     }
 
     set({
@@ -252,7 +309,7 @@ export const useIotStore = create<IotState>((set, get) => ({
 
   setPendingFanCommand: (pending) => set({ pendingFanCommand: pending }),
 
-  addNotification: (severity, title, message) =>
+  addNotification: (severity, title, message, sendPush = true) => {
     set((state) => ({
       notifications: [
         {
@@ -265,7 +322,11 @@ export const useIotStore = create<IotState>((set, get) => ({
         },
         ...state.notifications,
       ].slice(0, 30),
-    })),
+    }));
+    if (sendPush) {
+      void sendLocalPushNotification(title, message);
+    }
+  },
 
   markAllNotificationsRead: () =>
     set((state) => ({

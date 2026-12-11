@@ -36,7 +36,7 @@ export default function NotificationsScreen() {
   const handleTestPush = async () => {
     const title = 'Tes Push Notifikasi';
     const body = `Smart Temp Monitor aktif • Suhu saat ini ${suhu.toFixed(1)}°C.`;
-    addNotification('info', title, body);
+    addNotification('info', title, body, false);
     const res = await sendLocalPushNotification(title, body);
     setPushFeedback(
       res.sent
