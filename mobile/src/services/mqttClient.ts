@@ -1,4 +1,10 @@
 import { connect, type MqttClient } from 'mqtt';
+import {
+  handleDemoBuzzer,
+  handleDemoMode,
+  handleDemoRelay,
+  handleDemoThreshold,
+} from './demoSimulator';
 import { useIotStore } from '../store/useIotStore';
 import type { ControlMode, FanState, SensorPayload } from '../types/iot';
 
@@ -47,20 +53,27 @@ export function connectMqtt(): MqttClient {
   });
 
   client.on('reconnect', () => {
-    useIotStore.getState().setMqttConnected(false);
+    if (!useIotStore.getState().demoMode) {
+      useIotStore.getState().setMqttConnected(false);
+    }
   });
 
   client.on('close', () => {
-    useIotStore.getState().setMqttConnected(false);
+    if (!useIotStore.getState().demoMode) {
+      useIotStore.getState().setMqttConnected(false);
+    }
   });
 
   client.on('error', () => {
-    useIotStore.getState().setMqttConnected(false);
+    if (!useIotStore.getState().demoMode) {
+      useIotStore.getState().setMqttConnected(false);
+    }
   });
 
   client.on('message', (topic, payloadBuffer) => {
     const raw = payloadBuffer.toString('utf8').trim();
     const store = useIotStore.getState();
+    if (store.demoMode) return;
 
     if (topic === MQTT_TOPICS.status) {
       const normalized = raw.toLowerCase();
@@ -105,12 +118,14 @@ export function disconnectMqtt(): void {
 }
 
 export function publishMode(mode: ControlMode): boolean {
+  if (useIotStore.getState().demoMode) return handleDemoMode(mode);
   if (!client || !client.connected) return false;
   client.publish(MQTT_TOPICS.controlMode, mode, { qos: 0, retain: false });
   return true;
 }
 
 export function publishRelay(state: FanState): boolean {
+  if (useIotStore.getState().demoMode) return handleDemoRelay(state);
   if (!client || !client.connected) return false;
 
   const store = useIotStore.getState();
@@ -132,6 +147,13 @@ export function publishQuickFanToggle(): { sent: boolean; nextState: FanState } 
   const store = useIotStore.getState();
   const nextState: FanState = store.kipas === 'ON' ? 'OFF' : 'ON';
 
+  if (store.demoMode) {
+    if (store.mode === 'AUTO') {
+      handleDemoMode('MANUAL');
+    }
+    return { sent: handleDemoRelay(nextState), nextState };
+  }
+
   if (!client || !client.connected) {
     return { sent: false, nextState };
   }
@@ -145,6 +167,7 @@ export function publishQuickFanToggle(): { sent: boolean; nextState: FanState } 
 }
 
 export function publishThreshold(value: number): boolean {
+  if (useIotStore.getState().demoMode) return handleDemoThreshold(value);
   if (!client || !client.connected) return false;
   const clamped = Math.min(50, Math.max(15, value));
   client.publish(MQTT_TOPICS.controlThreshold, clamped.toFixed(1), {
@@ -155,6 +178,7 @@ export function publishThreshold(value: number): boolean {
 }
 
 export function publishBuzzer(muted: boolean): boolean {
+  if (useIotStore.getState().demoMode) return handleDemoBuzzer(muted);
   if (!client || !client.connected) return false;
   client.publish(MQTT_TOPICS.controlBuzzer, muted ? 'MUTE' : 'UNMUTE', {
     qos: 0,

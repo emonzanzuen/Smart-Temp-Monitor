@@ -1,4 +1,6 @@
-import type { AlertStatus, TemperatureLog } from '../types/iot';
+import { getDemoHistoryLogs, getDemoMonitorSeries } from './demoSimulator';
+import { useIotStore } from '../store/useIotStore';
+import type { AlertStatus, ChartDataPoint, MonitorTimeRange, TemperatureLog } from '../types/iot';
 
 export type HistoryDateRange = 'today' | '7days' | 'custom';
 export type HistoryStatusFilter = 'ALL' | AlertStatus;
@@ -112,11 +114,31 @@ async function requestPage(
   return { rows, total };
 }
 
+function filterDemoLogs(filters: HistoryFilters): TemperatureLog[] {
+  const { from, until } = getDateBounds(filters);
+  return getDemoHistoryLogs().filter((row) => {
+    const ts = new Date(row.created_at).getTime();
+    if (ts < from.getTime() || ts >= until.getTime()) return false;
+    if (filters.status !== 'ALL' && row.alert_status !== filters.status) return false;
+    return true;
+  });
+}
+
 export function fetchHistoryPage(filters: HistoryFilters, offset = 0): Promise<HistoryPage> {
+  if (useIotStore.getState().demoMode) {
+    const all = filterDemoLogs(filters);
+    return Promise.resolve({
+      rows: all.slice(offset, offset + HISTORY_PAGE_SIZE),
+      total: all.length,
+    });
+  }
   return requestPage(filters, offset, HISTORY_PAGE_SIZE, true);
 }
 
 export async function fetchAllHistoryLogs(filters: HistoryFilters): Promise<TemperatureLog[]> {
+  if (useIotStore.getState().demoMode) {
+    return filterDemoLogs(filters);
+  }
   const rows: TemperatureLog[] = [];
   let offset = 0;
 
@@ -126,4 +148,65 @@ export async function fetchAllHistoryLogs(filters: HistoryFilters): Promise<Temp
     if (page.rows.length < EXPORT_PAGE_SIZE) return rows;
     offset += page.rows.length;
   }
+}
+
+const RANGE_MS: Record<MonitorTimeRange, number> = {
+  '15m': 15 * 60 * 1000,
+  '1h': 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+};
+
+const MAX_CHART_POINTS = 40;
+
+function downsamplePoints(points: ChartDataPoint[], maxPoints: number): ChartDataPoint[] {
+  if (points.length <= maxPoints) return points;
+  const step = (points.length - 1) / (maxPoints - 1);
+  const result: ChartDataPoint[] = [];
+  for (let i = 0; i < maxPoints; i++) {
+    const idx = Math.min(points.length - 1, Math.round(i * step));
+    result.push(points[idx]);
+  }
+  return result;
+}
+
+export async function fetchMonitorSeries(range: MonitorTimeRange): Promise<ChartDataPoint[]> {
+  if (useIotStore.getState().demoMode) {
+    return getDemoMonitorSeries(range);
+  }
+  const { url, key } = getSupabaseConfig();
+  const since = new Date(Date.now() - RANGE_MS[range]);
+  const query = [
+    `select=${SELECT_COLUMNS}`,
+    `created_at=gte.${encodeURIComponent(since.toISOString())}`,
+    'order=created_at.asc,id.asc',
+    'limit=1000',
+  ].join('&');
+
+  const response = await fetch(`${url}/rest/v1/temperature_logs?${query}`, {
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (!response.ok) {
+    const detail = (await response.text()).trim();
+    throw new Error(detail || `Supabase mengembalikan HTTP ${response.status}.`);
+  }
+
+  const rows = (await response.json()) as TemperatureLog[];
+  const mapped: ChartDataPoint[] = rows
+    .map((row) => ({
+      id: `log-${row.id}`,
+      timestamp: new Date(row.created_at).getTime(),
+      temperature: row.temperature,
+      humidity: row.humidity,
+      fanOn: Boolean(row.relay_status),
+      alertStatus: row.alert_status,
+    }))
+    .filter((pt) => !Number.isNaN(pt.timestamp));
+
+  return downsamplePoints(mapped, MAX_CHART_POINTS);
 }

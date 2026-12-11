@@ -44,6 +44,17 @@ export interface PirActivityItem {
   timestamp: number;
 }
 
+export interface ChartDataPoint {
+  id: string;
+  timestamp: number;
+  temperature: number;
+  humidity: number;
+  fanOn: boolean;
+  alertStatus: AlertStatus;
+}
+
+export type MonitorTimeRange = '15m' | '1h' | '24h' | '7d';
+
 export interface InAppNotification {
   id: string;
   severity: NotificationSeverity;

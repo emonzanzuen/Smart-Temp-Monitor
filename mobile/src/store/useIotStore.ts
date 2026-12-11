@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type {
   AlertStatus,
+  ChartDataPoint,
   ControlMode,
   DeviceConnectionStatus,
   FanState,
@@ -28,19 +29,23 @@ interface IotState {
   // Status koneksi & sinkronisasi
   connectionStatus: DeviceConnectionStatus;
   mqttConnected: boolean;
+  demoMode: boolean;
   hasReceivedSensorData: boolean;
   lastUpdated: number | null;
   pendingFanCommand: boolean;
 
-  // Log PIR & Notifikasi In-App
+  // Log PIR, Riwayat Realtime Grafik & Notifikasi In-App
   lastPirDetectedAt: number | null;
   pirLog: PirActivityItem[];
+  realtimeHistory: ChartDataPoint[];
   notifications: InAppNotification[];
 
   // Actions
   applySensorPayload: (payload: SensorPayload) => void;
   setDeviceStatus: (status: DeviceConnectionStatus) => void;
   setMqttConnected: (connected: boolean) => void;
+  setDemoMode: (enabled: boolean) => void;
+  seedRealtimeHistory: (points: ChartDataPoint[]) => void;
   setPendingFanCommand: (pending: boolean) => void;
   addNotification: (severity: NotificationSeverity, title: string, message: string) => void;
   markAllNotificationsRead: () => void;
@@ -81,12 +86,14 @@ export const useIotStore = create<IotState>((set, get) => ({
 
   connectionStatus: 'connecting',
   mqttConnected: false,
+  demoMode: false,
   hasReceivedSensorData: false,
   lastUpdated: null,
   pendingFanCommand: false,
 
   lastPirDetectedAt: null,
   pirLog: [],
+  realtimeHistory: [],
   notifications: initialNotifications,
 
   applySensorPayload: (payload) => {
@@ -129,13 +136,30 @@ export const useIotStore = create<IotState>((set, get) => ({
       });
     }
 
+    const nextSuhu = typeof payload.suhu === 'number' ? payload.suhu : prev.suhu;
+    const nextHum = typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan;
+    const nextFan: FanState = payload.kipas === 'ON' ? 'ON' : 'OFF';
+    const nextStatus: AlertStatus = payload.status ?? prev.status;
+    const cutoff15m = now - 15 * 60 * 1000;
+    const nextRealtimeHistory: ChartDataPoint[] = [
+      ...prev.realtimeHistory.filter((pt) => pt.timestamp >= cutoff15m),
+      {
+        id: `rt-${now}`,
+        timestamp: now,
+        temperature: nextSuhu,
+        humidity: nextHum,
+        fanOn: nextFan === 'ON',
+        alertStatus: nextStatus,
+      },
+    ].slice(-90);
+
     set({
-      suhu: typeof payload.suhu === 'number' ? payload.suhu : prev.suhu,
-      kelembapan: typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan,
-      kipas: payload.kipas === 'ON' ? 'ON' : 'OFF',
+      suhu: nextSuhu,
+      kelembapan: nextHum,
+      kipas: nextFan,
       mode: payload.mode === 'MANUAL' ? 'MANUAL' : 'AUTO',
       threshold: typeof payload.threshold === 'number' ? payload.threshold : prev.threshold,
-      status: payload.status ?? prev.status,
+      status: nextStatus,
       buzzerMuted: Boolean(payload.buzzer_muted),
       sensorOk: payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true,
       hasHumidity: payload.has_humidity !== undefined ? Boolean(payload.has_humidity) : true,
@@ -146,6 +170,7 @@ export const useIotStore = create<IotState>((set, get) => ({
       lastUpdated: now,
       lastPirDetectedAt: nextLastPir,
       pirLog: nextPirLog,
+      realtimeHistory: nextRealtimeHistory,
       notifications: nextNotifications.slice(0, 30),
     });
   },
@@ -176,6 +201,10 @@ export const useIotStore = create<IotState>((set, get) => ({
   },
 
   setMqttConnected: (connected) => set({ mqttConnected: connected }),
+
+  setDemoMode: (enabled) => set({ demoMode: enabled }),
+
+  seedRealtimeHistory: (points) => set({ realtimeHistory: points }),
 
   setPendingFanCommand: (pending) => set({ pendingFanCommand: pending }),
 

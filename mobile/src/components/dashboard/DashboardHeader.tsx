@@ -1,8 +1,16 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Bell, Thermometer } from 'lucide-react-native';
+import { Bell, Cpu, Flame, Radar, Snowflake, Thermometer, WifiOff } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { theme } from '../../constants/theme';
+import {
+  startDemoMode,
+  stopDemoMode,
+  triggerDemoHeatSpike,
+  triggerDemoNormal,
+  triggerDemoOfflineToggle,
+  triggerDemoPirToggle,
+} from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
 
 function formatClock(timestamp: number | null): string {
@@ -17,50 +25,123 @@ function formatClock(timestamp: number | null): string {
 export function DashboardHeader() {
   const connectionStatus = useIotStore((s) => s.connectionStatus);
   const lastUpdated = useIotStore((s) => s.lastUpdated);
+  const demoMode = useIotStore((s) => s.demoMode);
   const unreadCount = useIotStore(
     (s) => s.notifications.filter((n) => !n.read).length
   );
 
   const statusMeta =
     connectionStatus === 'online'
-      ? { label: 'Online', color: theme.colors.statusOnline }
+      ? { label: demoMode ? 'Demo Online' : 'Online', color: theme.colors.statusOnline }
       : connectionStatus === 'offline'
-        ? { label: 'Offline', color: theme.colors.statusDangerDot }
+        ? { label: demoMode ? 'Demo Offline' : 'Offline', color: theme.colors.statusDangerDot }
         : { label: 'Menghubungkan', color: theme.colors.statusWarning };
 
+  const handleToggleDemo = () => {
+    if (demoMode) {
+      stopDemoMode();
+    } else {
+      startDemoMode();
+    }
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={styles.leftGroup}>
-        <View style={styles.iconAvatar}>
-          <Thermometer size={22} color={theme.colors.humidityAccent} strokeWidth={2.2} />
-        </View>
-        <View style={styles.titleBlock}>
-          <Text style={styles.title} numberOfLines={1}>
-            Smart Temp Monitor
-          </Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.statusDot, { backgroundColor: statusMeta.color }]} />
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {statusMeta.label} • {formatClock(lastUpdated)}
-            </Text>
+    <View style={styles.wrapper}>
+      <View style={styles.container}>
+        <View style={styles.leftGroup}>
+          <View style={styles.iconAvatar}>
+            <Thermometer size={22} color={theme.colors.humidityAccent} strokeWidth={2.2} />
           </View>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title} numberOfLines={1}>
+              Smart Temp Monitor
+            </Text>
+            <View style={styles.statusRow}>
+              <View style={[styles.statusDot, { backgroundColor: statusMeta.color }]} />
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {statusMeta.label} • {formatClock(lastUpdated)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.rightActions}>
+          <Pressable
+            onPress={handleToggleDemo}
+            accessibilityRole="button"
+            accessibilityLabel={demoMode ? 'Matikan Mode Demo NodeMCU' : 'Aktifkan Mode Demo NodeMCU'}
+            style={({ pressed }) => [
+              styles.demoBtn,
+              demoMode && styles.demoBtnActive,
+              pressed && styles.btnPressed,
+            ]}
+          >
+            <Cpu
+              size={14}
+              color={demoMode ? theme.colors.humidityAccent : theme.colors.textMuted}
+            />
+            <Text style={[styles.demoBtnText, demoMode && styles.demoBtnTextActive]}>
+              Demo
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            accessibilityRole="button"
+            accessibilityLabel="Buka Notifikasi"
+            style={({ pressed }) => [styles.bellButton, pressed && styles.btnPressed]}
+          >
+            <Bell size={20} color={theme.colors.textPrimary} strokeWidth={1.9} />
+            {unreadCount > 0 && <View style={styles.unreadDot} />}
+          </Pressable>
         </View>
       </View>
 
-      <Pressable
-        onPress={() => router.push('/notifications')}
-        accessibilityRole="button"
-        accessibilityLabel="Buka Notifikasi"
-        style={({ pressed }) => [styles.bellButton, pressed && styles.bellPressed]}
-      >
-        <Bell size={20} color={theme.colors.textPrimary} strokeWidth={1.9} />
-        {unreadCount > 0 && <View style={styles.unreadDot} />}
-      </Pressable>
+      {demoMode && (
+        <View style={styles.demoStrip}>
+          <Text style={styles.demoStripTitle}>Simulasi NodeMCU Aktif</Text>
+          <View style={styles.demoChips}>
+            <Pressable
+              onPress={triggerDemoNormal}
+              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+            >
+              <Snowflake size={12} color={theme.colors.statusNormal} />
+              <Text style={styles.simChipText}>Normal</Text>
+            </Pressable>
+            <Pressable
+              onPress={triggerDemoHeatSpike}
+              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+            >
+              <Flame size={12} color={theme.colors.statusDanger} />
+              <Text style={styles.simChipText}>Panas</Text>
+            </Pressable>
+            <Pressable
+              onPress={triggerDemoPirToggle}
+              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+            >
+              <Radar size={12} color={theme.colors.statusWarning} />
+              <Text style={styles.simChipText}>PIR</Text>
+            </Pressable>
+            <Pressable
+              onPress={triggerDemoOfflineToggle}
+              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+            >
+              <WifiOff size={12} color={theme.colors.textSecondary} />
+              <Text style={styles.simChipText}>
+                {connectionStatus === 'offline' ? 'Online' : 'Offline'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    gap: 8,
+  },
   container: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.surfaceBorder,
@@ -70,17 +151,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   leftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     flex: 1,
-    paddingRight: 8,
   },
   iconAvatar: {
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.surfaceElevated,
     borderWidth: 1,
@@ -110,12 +191,40 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: theme.colors.textMuted,
-    fontSize: 12,
+    fontSize: 11.5,
     flexShrink: 1,
   },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  demoBtn: {
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  demoBtnActive: {
+    backgroundColor: theme.colors.statusOnlineBg,
+    borderColor: 'rgba(24, 224, 209, 0.35)',
+  },
+  demoBtnText: {
+    color: theme.colors.textMuted,
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  demoBtnTextActive: {
+    color: theme.colors.humidityAccent,
+  },
   bellButton: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.surfaceElevated,
     borderWidth: 1,
@@ -124,19 +233,55 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  bellPressed: {
-    backgroundColor: theme.colors.surfaceHover,
-    transform: [{ scale: 0.95 }],
+  btnPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
   },
   unreadDot: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: 9,
+    right: 9,
     width: 8,
     height: 8,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.statusDangerDot,
     borderWidth: 1.5,
     borderColor: theme.colors.surfaceElevated,
+  },
+  demoStrip: {
+    backgroundColor: theme.colors.surface,
+    borderColor: 'rgba(24, 224, 209, 0.22)',
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 8,
+  },
+  demoStripTitle: {
+    color: theme.colors.humidityAccent,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  demoChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  simChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  simChipText: {
+    color: theme.colors.textSecondary,
+    fontSize: 11.5,
+    fontWeight: '500',
   },
 });

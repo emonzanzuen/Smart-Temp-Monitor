@@ -21,6 +21,7 @@ import {
   type HistoryFilters,
   type HistoryStatusFilter,
 } from '../../services/supabase';
+import { useIotStore } from '../../store/useIotStore';
 import type { AlertStatus, TemperatureLog } from '../../types/iot';
 
 const DATE_RANGES: { key: HistoryDateRange; label: string }[] = [
@@ -123,6 +124,7 @@ export default function HistoryScreen() {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const demoMode = useIotStore((s) => s.demoMode);
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -149,7 +151,7 @@ export default function HistoryScreen() {
     return () => {
       active = false;
     };
-  }, [appliedFilters]);
+  }, [appliedFilters, demoMode]);
 
   const applyFilters = (nextFilters: HistoryFilters) => {
     requestId.current += 1;
