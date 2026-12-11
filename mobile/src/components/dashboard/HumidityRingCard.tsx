@@ -1,13 +1,15 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Droplets } from 'lucide-react-native';
+import { Droplet } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 import { useIotStore } from '../../store/useIotStore';
 
 const RING_RADIUS = 46;
-const VISIBLE_ARC = 254;
-const FULL_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~289
+const FULL_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~289.03
+const VISIBLE_ARC = 246;
+const GAP_ARC = FULL_CIRCUMFERENCE - VISIBLE_ARC;
+const START_ROTATION = 90 + (GAP_ARC / FULL_CIRCUMFERENCE) * 180;
 
 function getHumidityLabel(value: number, available: boolean): string {
   if (!available) return 'Sensor N/A';
@@ -40,8 +42,8 @@ export function HumidityRingCard() {
             stroke="#282B33"
             strokeWidth={7}
             strokeLinecap="round"
-            strokeDasharray={`${VISIBLE_ARC} ${FULL_CIRCUMFERENCE - VISIBLE_ARC}`}
-            rotation={112}
+            strokeDasharray={`${VISIBLE_ARC} ${GAP_ARC}`}
+            rotation={START_ROTATION}
             origin="60, 60"
           />
 
@@ -56,17 +58,19 @@ export function HumidityRingCard() {
             strokeLinecap="round"
             strokeDasharray={`${VISIBLE_ARC} ${FULL_CIRCUMFERENCE}`}
             strokeDashoffset={hasHumidity ? strokeDashoffset : VISIBLE_ARC}
-            rotation={112}
+            rotation={START_ROTATION}
             origin="60, 60"
           />
         </Svg>
 
-        <Text style={styles.valueText}>
-          {hasHumidity ? `${Math.round(clamped)}%` : '--%'}
-        </Text>
+        <View style={styles.valueOverlay} pointerEvents="none">
+          <Text style={styles.valueText}>
+            {hasHumidity ? `${Math.round(clamped)}%` : '--%'}
+          </Text>
+        </View>
 
-        <View style={styles.dropIcon}>
-          <Droplets size={15} color={theme.colors.humidityAccent} strokeWidth={2.2} />
+        <View style={styles.dropIcon} pointerEvents="none">
+          <Droplet size={15} color={theme.colors.humidityAccent} strokeWidth={2.2} />
         </View>
       </View>
 
@@ -100,16 +104,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  valueText: {
+  valueOverlay: {
     position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  valueText: {
     color: theme.colors.textPrimary,
     fontSize: 23,
     fontWeight: '600',
     letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   dropIcon: {
     position: 'absolute',
-    bottom: 2,
+    left: 0,
+    right: 0,
+    bottom: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusText: {
     color: theme.colors.textMuted,

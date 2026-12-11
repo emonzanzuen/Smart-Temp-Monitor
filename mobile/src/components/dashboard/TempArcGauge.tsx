@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { theme } from '../../constants/theme';
 import { publishMode } from '../../services/mqttClient';
 import { useIotStore } from '../../store/useIotStore';
@@ -101,89 +101,73 @@ export function TempArcGauge({ onFeedback }: TempArcGaugeProps) {
       </View>
 
       <View style={styles.gaugeWrapper}>
-        <Svg viewBox="0 0 300 220" width="100%" height={212}>
-          <Defs>
-            <LinearGradient id="tempArcGradient" x1="0%" y1="60%" x2="100%" y2="40%">
-              <Stop offset="0%" stopColor={theme.colors.tempGradient.c0} />
-              <Stop offset="28%" stopColor={theme.colors.tempGradient.c28} />
-              <Stop offset="56%" stopColor={theme.colors.tempGradient.c56} />
-              <Stop offset="80%" stopColor={theme.colors.tempGradient.c80} />
-              <Stop offset="100%" stopColor={theme.colors.tempGradient.c100} />
-            </LinearGradient>
-          </Defs>
+        <View style={styles.svgBox}>
+          <Svg viewBox="0 0 300 204" width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="tempArcGradient" x1="0%" y1="60%" x2="100%" y2="40%">
+                <Stop offset="0%" stopColor={theme.colors.tempGradient.c0} />
+                <Stop offset="28%" stopColor={theme.colors.tempGradient.c28} />
+                <Stop offset="56%" stopColor={theme.colors.tempGradient.c56} />
+                <Stop offset="80%" stopColor={theme.colors.tempGradient.c80} />
+                <Stop offset="100%" stopColor={theme.colors.tempGradient.c100} />
+              </LinearGradient>
+            </Defs>
 
-          {/* Lapisan cahaya lembut di belakang busur */}
-          <Path
-            d={arcPath}
-            fill="none"
-            stroke="url(#tempArcGradient)"
-            strokeWidth={18}
-            strokeLinecap="round"
-            opacity={0.22}
-          />
-
-          {/* Busur gradasi utama */}
-          <Path
-            d={arcPath}
-            fill="none"
-            stroke="url(#tempArcGradient)"
-            strokeWidth={11}
-            strokeLinecap="round"
-          />
-
-          {/* Penanda batas suhu (Threshold marker) */}
-          <Circle
-            cx={threshPos.x}
-            cy={threshPos.y}
-            r={4.5}
-            fill={theme.colors.background}
-            stroke={theme.colors.textPrimary}
-            strokeWidth={2}
-          />
-
-          {/* Thumb indikator suhu aktual */}
-          <G x={thumbPos.x} y={thumbPos.y}>
-            <Circle
-              cx={0}
-              cy={0}
-              r={16}
-              fill="rgba(255, 255, 255, 0.22)"
-              stroke="rgba(255, 255, 255, 0.5)"
-              strokeWidth={1.5}
+            {/* Lapisan cahaya lembut di belakang busur */}
+            <Path
+              d={arcPath}
+              fill="none"
+              stroke="url(#tempArcGradient)"
+              strokeWidth={18}
+              strokeLinecap="round"
+              opacity={0.22}
             />
-            <Circle cx={0} cy={0} r={5.5} fill="rgba(255, 255, 255, 0.85)" />
-          </G>
 
-          {/* Angka suhu besar */}
-          <SvgText
-            x={150}
-            y={146}
-            textAnchor="middle"
-            fill={theme.colors.textPrimary}
-            fontSize={40}
-            fontWeight="600"
-          >
-            {suhu.toFixed(1)}°C
-          </SvgText>
+            {/* Busur gradasi utama */}
+            <Path
+              d={arcPath}
+              fill="none"
+              stroke="url(#tempArcGradient)"
+              strokeWidth={11}
+              strokeLinecap="round"
+            />
 
-          <SvgText
-            x={150}
-            y={171}
-            textAnchor="middle"
-            fill={theme.colors.textMuted}
-            fontSize={12.5}
-          >
-            Suhu Aktual
-          </SvgText>
+            {/* Penanda batas suhu (Threshold marker) */}
+            <Circle
+              cx={threshPos.x}
+              cy={threshPos.y}
+              r={4.5}
+              fill={theme.colors.background}
+              stroke={theme.colors.textPrimary}
+              strokeWidth={2}
+            />
 
-          {/* Skala kiri & kanan */}
-          <SvgText x={44} y={206} textAnchor="middle" fill={theme.colors.textMuted} fontSize={12}>
-            {MIN_TEMP}°C
-          </SvgText>
-          <SvgText x={256} y={206} textAnchor="middle" fill={theme.colors.textMuted} fontSize={12}>
-            {MAX_TEMP}°C
-          </SvgText>
-        </Svg>
+            {/* Thumb indikator suhu aktual */}
+            <G x={thumbPos.x} y={thumbPos.y}>
+              <Circle
+                cx={0}
+                cy={0}
+                r={16}
+                fill="rgba(255, 255, 255, 0.22)"
+                stroke="rgba(255, 255, 255, 0.5)"
+                strokeWidth={1.5}
+              />
+              <Circle cx={0} cy={0} r={5.5} fill="rgba(255, 255, 255, 0.85)" />
+            </G>
+          </Svg>
+
+          {/* Teks suhu & label presisi di tengah busur */}
+          <View style={styles.centerReadout} pointerEvents="none">
+            <Text style={styles.tempValue}>{suhu.toFixed(1)}°C</Text>
+            <Text style={styles.tempLabel}>Suhu Aktual</Text>
+          </View>
+        </View>
+
+        {/* Skala kiri & kanan sejajar persis di bawah ujung busur */}
+        <View style={styles.scaleRow}>
+          <Text style={styles.scaleText}>{MIN_TEMP}°C</Text>
+          <Text style={styles.scaleText}>{MAX_TEMP}°C</Text>
+        </View>
       </View>
 
       {/* Pemilih Mode AUTO / MANUAL (gaya pill referensi.html) */}
@@ -255,9 +239,54 @@ const styles = StyleSheet.create({
   },
   gaugeWrapper: {
     width: '100%',
-    maxWidth: 300,
+    maxWidth: 292,
     alignSelf: 'center',
-    marginTop: 6,
+    marginTop: 4,
+  },
+  svgBox: {
+    width: '100%',
+    aspectRatio: 300 / 204,
+    position: 'relative',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  centerReadout: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '46%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tempValue: {
+    color: theme.colors.textPrimary,
+    fontSize: 38,
+    fontWeight: '600',
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  tempLabel: {
+    color: theme.colors.textMuted,
+    fontSize: 12.5,
+    fontWeight: '400',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  scaleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 34,
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  scaleText: {
+    color: theme.colors.textMuted,
+    fontSize: 12,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   modeRow: {
     flexDirection: 'row',
