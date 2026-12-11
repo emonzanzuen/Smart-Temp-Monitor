@@ -18,6 +18,10 @@ interface SimState {
   threshold: number;
   buzzerMuted: boolean;
   pir: boolean;
+  rssi: number;
+  rssiTarget: number;
+  latencyMs: number;
+  latencyTarget: number;
   offline: boolean;
 }
 
@@ -30,6 +34,10 @@ const sim: SimState = {
   threshold: 30.0,
   buzzerMuted: false,
   pir: true,
+  rssi: -52,
+  rssiTarget: -52,
+  latencyMs: 24,
+  latencyTarget: 24,
   offline: false,
 };
 
@@ -51,6 +59,12 @@ function applyAutoFanLogic() {
   }
 }
 
+function estimateLinkSpeed(rssi: number): number {
+  if (rssi >= -60) return 72;
+  if (rssi >= -75) return 54;
+  return 24;
+}
+
 function buildPayload(): SensorPayload {
   applyAutoFanLogic();
   return {
@@ -64,6 +78,8 @@ function buildPayload(): SensorPayload {
     sensor_ok: true,
     has_humidity: true,
     pir: sim.pir,
+    rssi: Math.round(sim.rssi),
+    link_speed: estimateLinkSpeed(sim.rssi),
     hw: {
       ds18b20: true,
       dht11: true,
@@ -81,6 +97,7 @@ function emitSimPayload() {
   if (sim.offline) return;
   const store = useIotStore.getState();
   if (!store.demoMode) return;
+  store.setMqttLatencyMs(Math.round(sim.latencyMs));
   store.applySensorPayload(buildPayload());
 }
 
@@ -115,10 +132,15 @@ export function startDemoMode(): void {
   sim.threshold = 30.0;
   sim.buzzerMuted = false;
   sim.pir = true;
+  sim.rssi = -52;
+  sim.rssiTarget = -52;
+  sim.latencyMs = 24;
+  sim.latencyTarget = 24;
   sim.offline = false;
 
   store.setDemoMode(true);
   store.setMqttConnected(true);
+  store.setMqttLatencyMs(sim.latencyMs);
   store.setDeviceStatus('online');
   store.seedRealtimeHistory(buildSeedRealtimePoints(Date.now()));
   store.applySensorPayload(buildPayload());
@@ -133,6 +155,8 @@ export function startDemoMode(): void {
     const jitter = (Math.random() - 0.5) * 0.3;
     sim.suhu = Math.min(46, Math.max(18, sim.suhu + drift + jitter));
     sim.kelembapan = Math.min(88, Math.max(42, sim.kelembapan + (Math.random() - 0.5) * 1.6));
+    sim.rssi = Math.min(-35, Math.max(-88, sim.rssi + (sim.rssiTarget - sim.rssi) * 0.35 + (Math.random() - 0.5) * 3));
+    sim.latencyMs = Math.min(180, Math.max(12, sim.latencyMs + (sim.latencyTarget - sim.latencyMs) * 0.35 + (Math.random() - 0.5) * 6));
 
     emitSimPayload();
   }, 2500);
@@ -182,11 +206,36 @@ export function triggerDemoOfflineToggle(): void {
   sim.offline = !sim.offline;
   const store = useIotStore.getState();
   if (sim.offline) {
+    store.setMqttLatencyMs(null);
     store.setDeviceStatus('offline');
   } else {
     store.setDeviceStatus('online');
     emitSimPayload();
   }
+}
+
+export type DemoWifiLevel = 'strong' | 'medium' | 'weak';
+
+export function setDemoWifiSignal(level: DemoWifiLevel): void {
+  sim.offline = false;
+  if (level === 'strong') {
+    sim.rssiTarget = -50;
+    sim.rssi = -50;
+    sim.latencyTarget = 22;
+    sim.latencyMs = 22;
+  } else if (level === 'medium') {
+    sim.rssiTarget = -68;
+    sim.rssi = -68;
+    sim.latencyTarget = 52;
+    sim.latencyMs = 52;
+  } else {
+    sim.rssiTarget = -82;
+    sim.rssi = -82;
+    sim.latencyTarget = 118;
+    sim.latencyMs = 118;
+  }
+  useIotStore.getState().setDeviceStatus('online');
+  emitSimPayload();
 }
 
 function scheduleAck(fn: () => void) {

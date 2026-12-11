@@ -8,6 +8,7 @@ import { TempArcGauge } from '../../components/dashboard/TempArcGauge';
 import { FanQuickCard } from '../../components/dashboard/FanQuickCard';
 import { HumidityRingCard } from '../../components/dashboard/HumidityRingCard';
 import { PirSummaryCard } from '../../components/dashboard/PirSummaryCard';
+import { WifiSummaryCard } from '../../components/dashboard/WifiSummaryCard';
 
 export default function DashboardScreen() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export default function DashboardScreen() {
       >
         <DashboardHeader />
         <DeviceAlertBanner />
+        <WifiSummaryCard />
         <TempArcGauge onFeedback={showFeedback} />
 
         <View style={styles.twoColGrid}>

@@ -14,13 +14,12 @@ import {
   ChevronUp,
   Fan,
   Gauge,
-  SlidersHorizontal,
   Volume2,
   VolumeX,
   Wifi,
-  WifiOff,
 } from 'lucide-react-native';
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
+import { WifiTelemetryCard } from '../../components/dashboard/WifiTelemetryCard';
 import { theme } from '../../constants/theme';
 import {
   publishBuzzer,
@@ -52,8 +51,6 @@ export default function ControlScreen() {
   const threshold = useIotStore((state) => state.threshold);
   const buzzerMuted = useIotStore((state) => state.buzzerMuted);
   const hw = useIotStore((state) => state.hw);
-  const mqttConnected = useIotStore((state) => state.mqttConnected);
-  const deviceStatus = useIotStore((state) => state.connectionStatus);
   const hasReceivedSensorData = useIotStore((state) => state.hasReceivedSensorData);
   const pendingFanCommand = useIotStore((state) => state.pendingFanCommand);
 
@@ -161,37 +158,7 @@ export default function ControlScreen() {
       >
         <DashboardHeader />
 
-        <View style={styles.controlHero}>
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroIcon}>
-              <SlidersHorizontal size={19} color={theme.colors.primary} />
-            </View>
-            <View style={[styles.connectionBadge, mqttConnected ? styles.onlineBadge : styles.offlineBadge]}>
-              {mqttConnected ? (
-                <Wifi size={13} color={theme.colors.statusOnline} />
-              ) : (
-                <WifiOff size={13} color={theme.colors.statusDanger} />
-              )}
-              <Text style={[styles.connectionText, mqttConnected ? styles.onlineText : styles.offlineText]}>
-                {mqttConnected ? 'TERHUBUNG' : 'TERPUTUS'}
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.eyebrow}>OTOMATISASI RUANGAN</Text>
-          <Text style={styles.pageTitle}>Ruang kendalimu</Text>
-          <Text style={styles.heroSubtitle}>Atur cara kerja pendingin dan pantau perangkat dalam satu tempat.</Text>
-          <View style={styles.heroDivider} />
-          <View style={styles.deviceSummary}>
-            <View style={[styles.statusDot, deviceStatus === 'online' && styles.statusDotOnline]} />
-            <Text style={styles.deviceStatusTitle}>
-              NodeMCU {deviceStatus === 'online' ? 'Online' : deviceStatus === 'offline' ? 'Offline' : 'Menghubungkan'}
-            </Text>
-            <View style={styles.summarySeparator} />
-            <Text style={styles.deviceStatusSubtitle}>
-              {hasReceivedSensorData ? 'Data perangkat aktif' : 'Menunggu data sensor'}
-            </Text>
-          </View>
-        </View>
+        <WifiTelemetryCard />
 
         <View style={styles.card}>
           <View style={styles.cardHeading}>

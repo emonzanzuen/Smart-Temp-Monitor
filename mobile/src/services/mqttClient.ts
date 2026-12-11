@@ -29,6 +29,8 @@ export const MQTT_TOPICS = {
 let client: MqttClient | null = null;
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingFanState: FanState | null = null;
+let pingSentAt: number | null = null;
+let connectStartedAt: number | null = null;
 
 export function connectMqtt(): MqttClient {
   if (client) {
@@ -36,20 +38,41 @@ export function connectMqtt(): MqttClient {
   }
 
   const clientId = `smart-temp-app-${Math.random().toString(16).slice(2, 10)}`;
+  connectStartedAt = Date.now();
 
   client = connect(brokerUrl, {
     clientId,
     clean: true,
     reconnectPeriod: 3000,
     connectTimeout: 10000,
-    keepalive: 30,
+    keepalive: 15,
   });
 
   client.on('connect', () => {
     const store = useIotStore.getState();
     store.setMqttConnected(true);
+    if (connectStartedAt && !store.demoMode) {
+      store.setMqttLatencyMs(Math.max(1, Date.now() - connectStartedAt));
+      connectStartedAt = null;
+    }
 
     client?.subscribe([MQTT_TOPICS.status, MQTT_TOPICS.sensor], { qos: 0 });
+  });
+
+  client.on('packetsend', (packet) => {
+    if (packet.cmd === 'pingreq') {
+      pingSentAt = Date.now();
+    }
+  });
+
+  client.on('packetreceive', (packet) => {
+    if (packet.cmd === 'pingresp' && pingSentAt) {
+      const store = useIotStore.getState();
+      if (!store.demoMode) {
+        store.setMqttLatencyMs(Math.max(1, Date.now() - pingSentAt));
+      }
+      pingSentAt = null;
+    }
   });
 
   client.on('reconnect', () => {

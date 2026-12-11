@@ -26,6 +26,8 @@ export interface SensorPayload {
   sensor_ok: boolean;
   has_humidity: boolean;
   pir: boolean;
+  rssi?: number;
+  link_speed?: number;
   hw?: HardwareFlags;
 }
 

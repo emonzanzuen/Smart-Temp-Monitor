@@ -26,9 +26,12 @@ interface IotState {
   pir: boolean;
   hw: HardwareFlags;
 
-  // Status koneksi & sinkronisasi
+  // Status koneksi, Wi-Fi & sinkronisasi
   connectionStatus: DeviceConnectionStatus;
   mqttConnected: boolean;
+  mqttLatencyMs: number | null;
+  wifiRssi: number | null;
+  wifiLinkSpeedMbps: number | null;
   demoMode: boolean;
   hasReceivedSensorData: boolean;
   lastUpdated: number | null;
@@ -44,6 +47,7 @@ interface IotState {
   applySensorPayload: (payload: SensorPayload) => void;
   setDeviceStatus: (status: DeviceConnectionStatus) => void;
   setMqttConnected: (connected: boolean) => void;
+  setMqttLatencyMs: (latencyMs: number | null) => void;
   setDemoMode: (enabled: boolean) => void;
   seedRealtimeHistory: (points: ChartDataPoint[]) => void;
   setPendingFanCommand: (pending: boolean) => void;
@@ -86,6 +90,9 @@ export const useIotStore = create<IotState>((set, get) => ({
 
   connectionStatus: 'connecting',
   mqttConnected: false,
+  mqttLatencyMs: null,
+  wifiRssi: null,
+  wifiLinkSpeedMbps: null,
   demoMode: false,
   hasReceivedSensorData: false,
   lastUpdated: null,
@@ -164,6 +171,9 @@ export const useIotStore = create<IotState>((set, get) => ({
       sensorOk: payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true,
       hasHumidity: payload.has_humidity !== undefined ? Boolean(payload.has_humidity) : true,
       pir: Boolean(payload.pir),
+      wifiRssi: typeof payload.rssi === 'number' ? payload.rssi : prev.wifiRssi,
+      wifiLinkSpeedMbps:
+        typeof payload.link_speed === 'number' ? payload.link_speed : prev.wifiLinkSpeedMbps,
       hw: payload.hw ? { ...prev.hw, ...payload.hw } : prev.hw,
       connectionStatus: 'online',
       hasReceivedSensorData: true,
@@ -200,7 +210,13 @@ export const useIotStore = create<IotState>((set, get) => ({
     });
   },
 
-  setMqttConnected: (connected) => set({ mqttConnected: connected }),
+  setMqttConnected: (connected) =>
+    set((state) => ({
+      mqttConnected: connected,
+      mqttLatencyMs: connected ? state.mqttLatencyMs : null,
+    })),
+
+  setMqttLatencyMs: (latencyMs) => set({ mqttLatencyMs: latencyMs }),
 
   setDemoMode: (enabled) => set({ demoMode: enabled }),
 
