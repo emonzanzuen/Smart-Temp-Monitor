@@ -144,7 +144,6 @@ export const useIotStore = create<IotState>((set, get) => ({
       connectionStatus: 'online',
       hasReceivedSensorData: true,
       lastUpdated: now,
-      pendingFanCommand: false,
       lastPirDetectedAt: nextLastPir,
       pirLog: nextPirLog,
       notifications: nextNotifications.slice(0, 30),

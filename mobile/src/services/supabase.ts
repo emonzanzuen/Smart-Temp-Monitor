@@ -1,0 +1,129 @@
+import type { AlertStatus, TemperatureLog } from '../types/iot';
+
+export type HistoryDateRange = 'today' | '7days' | 'custom';
+export type HistoryStatusFilter = 'ALL' | AlertStatus;
+
+export interface HistoryFilters {
+  dateRange: HistoryDateRange;
+  status: HistoryStatusFilter;
+  startDate: string;
+  endDate: string;
+}
+
+export interface HistoryPage {
+  rows: TemperatureLog[];
+  total: number;
+}
+
+export const HISTORY_PAGE_SIZE = 20;
+const EXPORT_PAGE_SIZE = 1000;
+const SELECT_COLUMNS = 'id,created_at,temperature,humidity,relay_status,alert_status';
+
+function getSupabaseConfig() {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+  if (!url || !key || url.includes('your-project-ref') || key.includes('your-supabase-anon-key')) {
+    throw new Error('Atur EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY di mobile/.env.');
+  }
+
+  return { url, key };
+}
+
+function parseCalendarDate(value: string, label: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${label} harus menggunakan format YYYY-MM-DD.`);
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw new Error(`${label} bukan tanggal yang valid.`);
+  }
+  return date;
+}
+
+function getDateBounds(filters: HistoryFilters): { from: Date; until: Date } {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  if (filters.dateRange === 'today') return { from: today, until: tomorrow };
+
+  if (filters.dateRange === '7days') {
+    const from = new Date(today);
+    from.setDate(from.getDate() - 6);
+    return { from, until: tomorrow };
+  }
+
+  const from = parseCalendarDate(filters.startDate, 'Tanggal mulai');
+  const through = parseCalendarDate(filters.endDate, 'Tanggal akhir');
+  if (from > through) throw new Error('Tanggal mulai tidak boleh setelah tanggal akhir.');
+
+  const until = new Date(through);
+  until.setDate(until.getDate() + 1);
+  return { from, until };
+}
+
+function buildQuery(filters: HistoryFilters, limit: number, offset: number): string {
+  const { from, until } = getDateBounds(filters);
+  const params = [
+    `select=${SELECT_COLUMNS}`,
+    `and=${encodeURIComponent(`(created_at.gte.${from.toISOString()},created_at.lt.${until.toISOString()})`)}`,
+    'order=created_at.desc,id.desc',
+    `limit=${limit}`,
+    `offset=${offset}`,
+  ];
+  if (filters.status !== 'ALL') {
+    params.push(`alert_status=eq.${encodeURIComponent(filters.status)}`);
+  }
+  return params.join('&');
+}
+
+async function requestPage(
+  filters: HistoryFilters,
+  offset: number,
+  limit: number,
+  includeCount: boolean
+): Promise<HistoryPage> {
+  const { url, key } = getSupabaseConfig();
+  const query = buildQuery(filters, limit, offset);
+  const response = await fetch(`${url}/rest/v1/temperature_logs?${query}`, {
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      Accept: 'application/json',
+      ...(includeCount ? { Prefer: 'count=exact' } : {}),
+    },
+  });
+
+  if (!response.ok) {
+    const detail = (await response.text()).trim();
+    throw new Error(detail || `Supabase mengembalikan HTTP ${response.status}.`);
+  }
+
+  const rows = (await response.json()) as TemperatureLog[];
+  const contentRange = response.headers.get('content-range');
+  const countMatch = contentRange?.match(/\/(\d+)$/);
+  const total = countMatch
+    ? Number(countMatch[1])
+    : offset + rows.length + (rows.length === limit ? 1 : 0);
+  return { rows, total };
+}
+
+export function fetchHistoryPage(filters: HistoryFilters, offset = 0): Promise<HistoryPage> {
+  return requestPage(filters, offset, HISTORY_PAGE_SIZE, true);
+}
+
+export async function fetchAllHistoryLogs(filters: HistoryFilters): Promise<TemperatureLog[]> {
+  const rows: TemperatureLog[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await requestPage(filters, offset, EXPORT_PAGE_SIZE, false);
+    rows.push(...page.rows);
+    if (page.rows.length < EXPORT_PAGE_SIZE) return rows;
+    offset += page.rows.length;
+  }
+}

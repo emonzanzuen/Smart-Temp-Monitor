@@ -1,4 +1,4 @@
-import mqtt, { type MqttClient } from 'mqtt';
+import { connect, type MqttClient } from 'mqtt';
 import { useIotStore } from '../store/useIotStore';
 import type { ControlMode, FanState, SensorPayload } from '../types/iot';
 
@@ -22,6 +22,7 @@ export const MQTT_TOPICS = {
 
 let client: MqttClient | null = null;
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingFanState: FanState | null = null;
 
 export function connectMqtt(): MqttClient {
   if (client) {
@@ -30,7 +31,7 @@ export function connectMqtt(): MqttClient {
 
   const clientId = `smart-temp-app-${Math.random().toString(16).slice(2, 10)}`;
 
-  client = mqtt.connect(brokerUrl, {
+  client = connect(brokerUrl, {
     clientId,
     clean: true,
     reconnectPeriod: 3000,
@@ -74,9 +75,11 @@ export function connectMqtt(): MqttClient {
     if (topic === MQTT_TOPICS.sensor) {
       try {
         const parsed = JSON.parse(raw) as SensorPayload;
-        if (pendingTimer) {
+        if (pendingTimer && pendingFanState && parsed.kipas === pendingFanState) {
           clearTimeout(pendingTimer);
           pendingTimer = null;
+          pendingFanState = null;
+          store.setPendingFanCommand(false);
         }
         store.applySensorPayload(parsed);
       } catch {
@@ -93,6 +96,7 @@ export function disconnectMqtt(): void {
     clearTimeout(pendingTimer);
     pendingTimer = null;
   }
+  pendingFanState = null;
   if (client) {
     client.end(true);
     client = null;
@@ -113,9 +117,11 @@ export function publishRelay(state: FanState): boolean {
   store.setPendingFanCommand(true);
 
   if (pendingTimer) clearTimeout(pendingTimer);
+  pendingFanState = state;
   pendingTimer = setTimeout(() => {
     useIotStore.getState().setPendingFanCommand(false);
     pendingTimer = null;
+    pendingFanState = null;
   }, 5000);
 
   client.publish(MQTT_TOPICS.controlRelay, state, { qos: 0, retain: false });
