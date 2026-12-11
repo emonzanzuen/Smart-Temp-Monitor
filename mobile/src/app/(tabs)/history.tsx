@@ -78,7 +78,9 @@ function HistoryRow({ item }: { item: TemperatureLog }) {
     <View style={styles.logCard}>
       <View style={styles.logTopRow}>
         <View style={styles.timestampRow}>
-          <Calendar size={13} color={theme.colors.textMuted} />
+          <View style={styles.dateIcon}>
+            <Calendar size={14} color={theme.colors.humidityAccent} />
+          </View>
           <Text style={styles.timestamp}>{formatTimestamp(item.created_at)}</Text>
         </View>
         <View style={[styles.statusPill, { backgroundColor: statusStyle.backgroundColor }]}>
@@ -86,11 +88,17 @@ function HistoryRow({ item }: { item: TemperatureLog }) {
         </View>
       </View>
 
-      <View style={styles.measurementsRow}>
-        <View style={styles.measurement}>
-          <Thermometer size={15} color={theme.colors.statusWarning} />
-          <Text style={styles.measurementValue}>{item.temperature.toFixed(1)}°C</Text>
+      <View style={styles.temperaturePanel}>
+        <View style={styles.temperatureIcon}>
+          <Thermometer size={18} color={theme.colors.statusWarning} />
         </View>
+        <View style={styles.temperatureCopy}>
+          <Text style={styles.temperatureLabel}>SUHU TERCATAT</Text>
+          <Text style={styles.temperatureValue}>{item.temperature.toFixed(1)}°C</Text>
+        </View>
+      </View>
+
+      <View style={styles.measurementsRow}>
         <View style={styles.measurement}>
           <Droplets size={15} color={theme.colors.humidityAccent} />
           <Text style={styles.measurementValue}>{item.humidity > 0 ? `${item.humidity.toFixed(0)}%` : 'N/A'}</Text>
@@ -330,26 +338,39 @@ export default function HistoryScreen() {
           </ScrollView>
         </View>
 
-        <View style={styles.listHeading}>
-          <View>
-            <Text style={styles.sectionTitle}>Catatan terbaru</Text>
-            <Text style={styles.listSubheading}>
-              {loading ? 'Memuat data…' : `Menampilkan ${rows.length} dari ${total} catatan`}
-            </Text>
+        <View style={styles.recordsHeader}>
+          <View style={styles.recordsHeaderTop}>
+            <View style={styles.recordsIcon}>
+              <Thermometer size={18} color={theme.colors.humidityAccent} />
+            </View>
+            <View style={styles.recordsTitleGroup}>
+              <Text style={styles.recordsEyebrow}>ARSIP PEMANTAUAN</Text>
+              <Text style={styles.recordsTitle}>Catatan sensor</Text>
+            </View>
+            <Pressable
+              onPress={exportCsv}
+              disabled={exporting || loading}
+              accessibilityRole="button"
+              accessibilityLabel="Ekspor riwayat ke CSV"
+              style={[styles.exportButton, (exporting || loading) && styles.disabledButton]}
+            >
+              {exporting ? (
+                <ActivityIndicator size="small" color={theme.colors.background} />
+              ) : (
+                <Download size={15} color={theme.colors.background} />
+              )}
+              <Text style={styles.exportButtonText}>{exporting ? 'Ekspor…' : 'CSV'}</Text>
+            </Pressable>
           </View>
-          <Pressable
-            onPress={exportCsv}
-            disabled={exporting || loading}
-            accessibilityRole="button"
-            style={[styles.exportButton, (exporting || loading) && styles.disabledButton]}
-          >
-            {exporting ? (
-              <ActivityIndicator size="small" color={theme.colors.background} />
-            ) : (
-              <Download size={15} color={theme.colors.background} />
-            )}
-            <Text style={styles.exportButtonText}>{exporting ? 'Ekspor…' : 'CSV'}</Text>
-          </Pressable>
+          <View style={styles.recordsMetaRow}>
+            <View style={styles.recordsCountPill}>
+              <View style={styles.recordsCountDot} />
+              <Text style={styles.recordsCountText}>
+                {loading ? 'Memuat catatan…' : `${rows.length} dari ${total} catatan`}
+              </Text>
+            </View>
+            <Text style={styles.recordsMetaHint}>Urutan terbaru</Text>
+          </View>
         </View>
 
         {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
@@ -437,9 +458,18 @@ const styles = StyleSheet.create({
   statusFilterChip: { borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors.surfaceBorder, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: theme.colors.surfaceElevated },
   statusFilterChipSelected: { borderColor: 'rgba(100, 149, 237, 0.4)', backgroundColor: 'rgba(100, 149, 237, 0.15)' },
   statusFilterText: { color: theme.colors.textMuted, fontSize: 9, fontWeight: '700' },
-  listHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 3 },
-  listSubheading: { color: theme.colors.textMuted, fontSize: 10, marginTop: 3 },
-  exportButton: { minWidth: 75, height: 36, borderRadius: theme.radius.pill, backgroundColor: theme.colors.humidityAccent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 11 },
+  recordsHeader: { backgroundColor: theme.colors.surface, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.cardCompact, padding: 14, gap: 12, marginTop: 2 },
+  recordsHeaderTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  recordsIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(30, 227, 207, 0.1)', alignItems: 'center', justifyContent: 'center' },
+  recordsTitleGroup: { flex: 1, gap: 2 },
+  recordsEyebrow: { color: theme.colors.humidityAccent, fontSize: 8, fontWeight: '700', letterSpacing: 1 },
+  recordsTitle: { color: theme.colors.textPrimary, fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
+  recordsMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: theme.colors.surfaceBorder, paddingTop: 10 },
+  recordsCountPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: theme.radius.pill, backgroundColor: theme.colors.surfaceElevated, paddingHorizontal: 9, paddingVertical: 6 },
+  recordsCountDot: { width: 6, height: 6, borderRadius: theme.radius.pill, backgroundColor: theme.colors.humidityAccent },
+  recordsCountText: { color: theme.colors.textSecondary, fontSize: 10, fontWeight: '600' },
+  recordsMetaHint: { color: theme.colors.textMuted, fontSize: 10 },
+  exportButton: { minWidth: 70, height: 36, borderRadius: theme.radius.pill, backgroundColor: theme.colors.humidityAccent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10 },
   exportButtonText: { color: theme.colors.background, fontSize: 10, fontWeight: '700' },
   disabledButton: { opacity: 0.5 },
   feedbackText: { color: theme.colors.statusOnline, backgroundColor: theme.colors.statusOnlineBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 10, lineHeight: 15 },
@@ -450,13 +480,19 @@ const styles = StyleSheet.create({
   retryButton: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 13, borderRadius: theme.radius.pill, backgroundColor: theme.colors.surfaceElevated, marginTop: 2 },
   retryText: { color: theme.colors.textPrimary, fontSize: 10, fontWeight: '600' },
   logList: { gap: 9 },
-  logCard: { backgroundColor: theme.colors.surface, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.cardCompact, padding: 15, gap: 12 },
+  logCard: { backgroundColor: theme.colors.surface, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.cardCompact, padding: 14, gap: 11 },
   logTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  timestampRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  timestamp: { color: theme.colors.textMuted, fontSize: 11, fontWeight: '500' },
+  timestampRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  dateIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
+  timestamp: { color: theme.colors.textSecondary, fontSize: 11, fontWeight: '500', flexShrink: 1 },
   statusPill: { borderRadius: theme.radius.pill, paddingHorizontal: 9, paddingVertical: 5 },
   statusLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.6 },
-  measurementsRow: { borderTopWidth: 1, borderTopColor: theme.colors.surfaceBorder, paddingTop: 11, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', gap: 7 },
+  temperaturePanel: { minHeight: 74, borderRadius: 16, backgroundColor: theme.colors.surfaceElevated, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 11, overflow: 'hidden' },
+  temperatureIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: 'rgba(255, 200, 21, 0.12)', alignItems: 'center', justifyContent: 'center' },
+  temperatureCopy: { flex: 1, gap: 2 },
+  temperatureLabel: { color: theme.colors.textMuted, fontSize: 8, fontWeight: '700', letterSpacing: 0.9 },
+  temperatureValue: { color: theme.colors.textPrimary, fontSize: 24, lineHeight: 29, fontWeight: '600', letterSpacing: -0.5 },
+  measurementsRow: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', gap: 8 },
   measurement: { flex: 1, minHeight: 36, borderRadius: 11, backgroundColor: theme.colors.surfaceElevated, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   measurementValue: { color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' },
   fanOnText: { color: theme.colors.fanActive },
