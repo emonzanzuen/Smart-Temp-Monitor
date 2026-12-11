@@ -1,3 +1,4 @@
+import { setupPushNotifications } from './pushNotifications';
 import { useIotStore } from '../store/useIotStore';
 import type {
   AlertStatus,
@@ -142,6 +143,7 @@ export function startDemoMode(): void {
   store.setMqttConnected(true);
   store.setMqttLatencyMs(sim.latencyMs);
   store.setDeviceStatus('online');
+  void setupPushNotifications();
   store.seedRealtimeHistory(buildSeedRealtimePoints(Date.now()));
   store.applySensorPayload(buildPayload());
 
@@ -150,10 +152,10 @@ export function startDemoMode(): void {
     if (!useIotStore.getState().demoMode || sim.offline) return;
 
     // Fluktuasi halus mendekati targetSuhu (dan pendinginan ringan saat kipas ON)
-    const coolingBias = sim.kipas === 'ON' ? -0.18 : 0.05;
+    const coolingBias = sim.kipas === 'ON' ? -0.12 : 0.05;
     const drift = (sim.targetSuhu - sim.suhu) * 0.22 + coolingBias;
     const jitter = (Math.random() - 0.5) * 0.3;
-    sim.suhu = Math.min(46, Math.max(18, sim.suhu + drift + jitter));
+    sim.suhu = Math.min(55, Math.max(18, sim.suhu + drift + jitter));
     sim.kelembapan = Math.min(88, Math.max(42, sim.kelembapan + (Math.random() - 0.5) * 1.6));
     sim.rssi = Math.min(-35, Math.max(-88, sim.rssi + (sim.rssiTarget - sim.rssi) * 0.35 + (Math.random() - 0.5) * 3));
     sim.latencyMs = Math.min(180, Math.max(12, sim.latencyMs + (sim.latencyTarget - sim.latencyMs) * 0.35 + (Math.random() - 0.5) * 6));
@@ -188,9 +190,12 @@ export function triggerDemoNormal(): void {
 
 export function triggerDemoHeatSpike(): void {
   sim.offline = false;
-  sim.targetSuhu = 33.8;
-  sim.suhu = 33.4;
-  sim.kelembapan = 74;
+  // Naik bertahap +5°C melewati batas >30, >35, >40, >45, >50 untuk tes push notif
+  const nextTemp =
+    sim.suhu <= 30.2 ? 31.2 : Math.min(51.2, Math.floor((sim.suhu - 30.0001) / 5) * 5 + 36.2);
+  sim.targetSuhu = nextTemp;
+  sim.suhu = nextTemp;
+  sim.kelembapan = Math.min(84, sim.kelembapan + 2);
   useIotStore.getState().setDeviceStatus('online');
   emitSimPayload();
 }

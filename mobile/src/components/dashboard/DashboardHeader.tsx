@@ -113,7 +113,7 @@ export function DashboardHeader() {
               style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
             >
               <Flame size={12} color={theme.colors.statusDanger} />
-              <Text style={styles.simChipText}>Panas</Text>
+              <Text style={styles.simChipText}>Panas +5°</Text>
             </Pressable>
             <Pressable
               onPress={triggerDemoPirToggle}

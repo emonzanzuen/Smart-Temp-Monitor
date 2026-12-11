@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { theme } from '../constants/theme';
 import { connectMqtt, disconnectMqtt } from '../services/mqttClient';
+import { setupPushNotifications } from '../services/pushNotifications';
 
 export default function RootLayout() {
   useEffect(() => {
+    void setupPushNotifications();
     connectMqtt();
     return () => {
       disconnectMqtt();

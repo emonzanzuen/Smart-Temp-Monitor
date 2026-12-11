@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { sendLocalPushNotification } from '../services/pushNotifications';
 import type {
   AlertStatus,
   ChartDataPoint,
@@ -41,6 +42,7 @@ interface IotState {
   lastPirDetectedAt: number | null;
   pirLog: PirActivityItem[];
   realtimeHistory: ChartDataPoint[];
+  lastAlertMilestone: number | null;
   notifications: InAppNotification[];
 
   // Actions
@@ -53,6 +55,11 @@ interface IotState {
   setPendingFanCommand: (pending: boolean) => void;
   addNotification: (severity: NotificationSeverity, title: string, message: string) => void;
   markAllNotificationsRead: () => void;
+}
+
+function getTempAlertMilestone(temp: number): number | null {
+  if (temp <= 30) return null;
+  return 30 + Math.floor((temp - 30.0001) / 5) * 5;
 }
 
 const initialNotifications: InAppNotification[] = [
@@ -101,6 +108,7 @@ export const useIotStore = create<IotState>((set, get) => ({
   lastPirDetectedAt: null,
   pirLog: [],
   realtimeHistory: [],
+  lastAlertMilestone: null,
   notifications: initialNotifications,
 
   applySensorPayload: (payload) => {
@@ -119,16 +127,39 @@ export const useIotStore = create<IotState>((set, get) => ({
       ].slice(0, 10);
     }
 
-    // Buat notifikasi otomatis jika status berubah ke PANAS
-    if (payload.status === 'PANAS' && prev.status !== 'PANAS') {
+    const nextSuhu = typeof payload.suhu === 'number' ? payload.suhu : prev.suhu;
+    const nextHum = typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan;
+    const nextFan: FanState = payload.kipas === 'ON' ? 'ON' : 'OFF';
+    const nextStatus: AlertStatus = payload.status ?? prev.status;
+
+    // Notifikasi bertingkat setiap melewati >30°C, >35°C, >40°C, dst. (+5°C)
+    const currentMilestone = getTempAlertMilestone(nextSuhu);
+    let nextAlertMilestone = prev.lastAlertMilestone;
+
+    if (
+      currentMilestone !== null &&
+      (prev.lastAlertMilestone === null || currentMilestone > prev.lastAlertMilestone)
+    ) {
+      const title = `Suhu Di Atas ${currentMilestone}°C!`;
+      const message = `Suhu ruangan mencapai ${nextSuhu.toFixed(1)}°C • Kipas ${nextFan} (${payload.mode ?? prev.mode}).`;
       nextNotifications.unshift({
-        id: `heat-${now}`,
+        id: `heat-${currentMilestone}-${now}`,
         severity: 'critical',
-        title: 'Suhu Ruangan Panas!',
-        message: `Suhu mencapai ${payload.suhu.toFixed(1)}°C (melewati batas ${payload.threshold.toFixed(1)}°C).`,
+        title,
+        message,
         timestamp: now,
         read: false,
       });
+      nextAlertMilestone = currentMilestone;
+      void sendLocalPushNotification(title, message);
+    } else if (nextSuhu <= 29.5) {
+      nextAlertMilestone = null;
+    } else if (
+      currentMilestone !== null &&
+      prev.lastAlertMilestone !== null &&
+      nextSuhu <= prev.lastAlertMilestone - 1
+    ) {
+      nextAlertMilestone = currentMilestone;
     }
 
     // Catat perubahan otomatis kipas
@@ -143,10 +174,6 @@ export const useIotStore = create<IotState>((set, get) => ({
       });
     }
 
-    const nextSuhu = typeof payload.suhu === 'number' ? payload.suhu : prev.suhu;
-    const nextHum = typeof payload.kelembapan === 'number' ? payload.kelembapan : prev.kelembapan;
-    const nextFan: FanState = payload.kipas === 'ON' ? 'ON' : 'OFF';
-    const nextStatus: AlertStatus = payload.status ?? prev.status;
     const cutoff15m = now - 15 * 60 * 1000;
     const nextRealtimeHistory: ChartDataPoint[] = [
       ...prev.realtimeHistory.filter((pt) => pt.timestamp >= cutoff15m),
@@ -181,6 +208,7 @@ export const useIotStore = create<IotState>((set, get) => ({
       lastPirDetectedAt: nextLastPir,
       pirLog: nextPirLog,
       realtimeHistory: nextRealtimeHistory,
+      lastAlertMilestone: nextAlertMilestone,
       notifications: nextNotifications.slice(0, 30),
     });
   },

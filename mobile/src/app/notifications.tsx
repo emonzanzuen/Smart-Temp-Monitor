@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AlertTriangle, ArrowLeft, CheckCheck, Info, ShieldAlert } from 'lucide-react-native';
+import { AlertTriangle, ArrowLeft, BellRing, CheckCheck, Info, ShieldAlert } from 'lucide-react-native';
 import { theme } from '../constants/theme';
+import { sendLocalPushNotification } from '../services/pushNotifications';
 import { useIotStore } from '../store/useIotStore';
 import type { NotificationSeverity } from '../types/iot';
 
@@ -28,6 +29,21 @@ function SeverityIcon({ severity }: { severity: NotificationSeverity }) {
 export default function NotificationsScreen() {
   const notifications = useIotStore((s) => s.notifications);
   const markAllNotificationsRead = useIotStore((s) => s.markAllNotificationsRead);
+  const addNotification = useIotStore((s) => s.addNotification);
+  const suhu = useIotStore((s) => s.suhu);
+  const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+
+  const handleTestPush = async () => {
+    const title = 'Tes Push Notifikasi';
+    const body = `Smart Temp Monitor aktif • Suhu saat ini ${suhu.toFixed(1)}°C.`;
+    addNotification('info', title, body);
+    const ok = await sendLocalPushNotification(title, body);
+    setPushFeedback(
+      ok
+        ? 'Push notifikasi berhasil dikirim ke perangkat.'
+        : 'Izin notifikasi belum diaktifkan di perangkat/browser.'
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -42,14 +58,28 @@ export default function NotificationsScreen() {
         </Pressable>
         <Text style={styles.headerTitle}>Notifikasi</Text>
         <Pressable
+          onPress={() => void handleTestPush()}
+          style={styles.testPushBtn}
+          accessibilityRole="button"
+        >
+          <BellRing size={15} color={theme.colors.humidityAccent} />
+          <Text style={styles.testPushText}>Tes Push</Text>
+        </Pressable>
+        <Pressable
           onPress={markAllNotificationsRead}
           style={styles.markAllBtn}
           accessibilityRole="button"
         >
           <CheckCheck size={16} color={theme.colors.primary} />
-          <Text style={styles.markAllText}>Baca Semua</Text>
+          <Text style={styles.markAllText}>Baca</Text>
         </Pressable>
       </View>
+
+      {pushFeedback && (
+        <View style={styles.feedbackBar}>
+          <Text style={styles.feedbackText}>{pushFeedback}</Text>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.list}>
         {notifications.map((item) => (
@@ -120,6 +150,34 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  testPushBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: theme.colors.statusOnlineBg,
+    borderColor: 'rgba(24, 224, 209, 0.3)',
+    borderWidth: 1,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  testPushText: {
+    color: theme.colors.humidityAccent,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  feedbackBar: {
+    marginHorizontal: 16,
+    marginBottom: 10,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  feedbackText: {
+    color: theme.colors.textSecondary,
+    fontSize: 12,
   },
   list: {
     paddingHorizontal: 16,
