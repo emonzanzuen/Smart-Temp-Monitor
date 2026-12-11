@@ -37,11 +37,11 @@ export default function NotificationsScreen() {
     const title = 'Tes Push Notifikasi';
     const body = `Smart Temp Monitor aktif • Suhu saat ini ${suhu.toFixed(1)}°C.`;
     addNotification('info', title, body);
-    const ok = await sendLocalPushNotification(title, body);
+    const res = await sendLocalPushNotification(title, body);
     setPushFeedback(
-      ok
-        ? 'Push notifikasi berhasil dikirim ke perangkat.'
-        : 'Izin notifikasi belum diaktifkan di perangkat/browser.'
+      res.sent
+        ? 'Push notifikasi terkirim. Jika belum melayang, aktifkan "Notifikasi Mengambang" untuk Expo Go di Pengaturan HP.'
+        : res.reason || 'Izin notifikasi belum diaktifkan di perangkat/browser.'
     );
   };
 
