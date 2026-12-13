@@ -1,16 +1,26 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   AlertTriangle,
   ArrowLeft,
+  BellOff,
   BellRing,
   CheckCheck,
   Info,
   Send,
   Settings,
   ShieldAlert,
+  Trash2,
 } from 'lucide-react-native';
 import { theme } from '../constants/theme';
 import { sendLocalPushNotification } from '../services/pushNotifications';
@@ -40,11 +50,13 @@ function SeverityIcon({ severity }: { severity: NotificationSeverity }) {
 export default function NotificationsScreen() {
   const notifications = useIotStore((s) => s.notifications);
   const markAllNotificationsRead = useIotStore((s) => s.markAllNotificationsRead);
+  const clearNotifications = useIotStore((s) => s.clearNotifications);
   const addNotification = useIotStore((s) => s.addNotification);
   const suhu = useIotStore((s) => s.suhu);
   const demoMode = useIotStore((s) => s.demoMode);
 
   const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+  const [confirmClearVisible, setConfirmClearVisible] = useState(false);
   const [telegramSending, setTelegramSending] = useState(false);
   const [telegramFeedback, setTelegramFeedback] = useState<{
     ok: boolean;
@@ -106,11 +118,24 @@ export default function NotificationsScreen() {
             hapticLight();
             markAllNotificationsRead();
           }}
-          style={styles.iconBtn}
+          disabled={notifications.length === 0}
+          style={[styles.iconBtn, notifications.length === 0 && styles.btnDisabled]}
           accessibilityRole="button"
           accessibilityLabel="Tandai semua dibaca"
         >
           <CheckCheck size={17} color={theme.colors.primary} />
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            setConfirmClearVisible(true);
+          }}
+          disabled={notifications.length === 0}
+          style={[styles.iconBtn, notifications.length === 0 && styles.btnDisabled]}
+          accessibilityRole="button"
+          accessibilityLabel="Hapus semua notifikasi"
+        >
+          <Trash2 size={16} color={theme.colors.statusDanger} />
         </Pressable>
         <Pressable
           onPress={() => {
@@ -184,26 +209,81 @@ export default function NotificationsScreen() {
           )}
         </View>
 
-        {notifications.map((item) => (
-          <View
-            key={item.id}
-            style={[styles.itemCard, !item.read && styles.itemCardUnread]}
-          >
-            <View style={styles.itemIcon}>
-              <SeverityIcon severity={item.severity} />
+        {notifications.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconWrap}>
+              <BellOff size={22} color={theme.colors.textMuted} />
             </View>
-            <View style={styles.itemBody}>
-              <View style={styles.itemTopRow}>
-                <Text style={styles.itemTitle} numberOfLines={1}>
-                  {item.title}
-                </Text>
-                <Text style={styles.itemTime}>{formatTime(item.timestamp)}</Text>
+            <Text style={styles.emptyTitle}>Belum ada notifikasi</Text>
+            <Text style={styles.emptySub}>
+              Peringatan suhu, kipas, sensor PIR, dan status perangkat akan muncul di sini.
+            </Text>
+          </View>
+        ) : (
+          notifications.map((item) => (
+            <View
+              key={item.id}
+              style={[styles.itemCard, !item.read && styles.itemCardUnread]}
+            >
+              <View style={styles.itemIcon}>
+                <SeverityIcon severity={item.severity} />
               </View>
-              <Text style={styles.itemMessage}>{item.message}</Text>
+              <View style={styles.itemBody}>
+                <View style={styles.itemTopRow}>
+                  <Text style={styles.itemTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text style={styles.itemTime}>{formatTime(item.timestamp)}</Text>
+                </View>
+                <Text style={styles.itemMessage}>{item.message}</Text>
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      <Modal
+        visible={confirmClearVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmClearVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconWrap}>
+              <Trash2 size={20} color={theme.colors.statusDanger} />
+            </View>
+            <Text style={styles.modalTitle}>Hapus Semua Notifikasi?</Text>
+            <Text style={styles.modalSub}>
+              Seluruh {notifications.length} notifikasi di daftar akan dihapus dan tidak dapat
+              dikembalikan.
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  setConfirmClearVisible(false);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.modalCancelBtn, pressed && styles.btnPressed]}
+              >
+                <Text style={styles.modalCancelText}>Batal</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  hapticMedium();
+                  clearNotifications();
+                  setConfirmClearVisible(false);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.modalConfirmBtn, pressed && styles.btnPressed]}
+              >
+                <Text style={styles.modalConfirmText}>Hapus Semua</Text>
+              </Pressable>
             </View>
           </View>
-        ))}
-      </ScrollView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -387,5 +467,105 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     fontSize: 12.5,
     lineHeight: 18,
+  },
+  emptyCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  emptyTitle: {
+    color: theme.colors.textSecondary,
+    fontSize: 14.5,
+    fontWeight: '600',
+  },
+  emptySub: {
+    color: theme.colors.textMuted,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 26,
+    padding: 20,
+    alignItems: 'center',
+    gap: 10,
+  },
+  modalIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.statusDangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  modalSub: {
+    color: theme.colors.textMuted,
+    fontSize: 12.5,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    marginTop: 6,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelText: {
+    color: theme.colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  modalConfirmBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.statusDanger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalConfirmText: {
+    color: theme.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

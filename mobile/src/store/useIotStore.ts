@@ -65,6 +65,7 @@ interface IotState {
     sendPush?: boolean
   ) => void;
   markAllNotificationsRead: () => void;
+  clearNotifications: () => void;
 }
 
 function getTempAlertMilestone(temp: number): number | null {
@@ -358,4 +359,6 @@ export const useIotStore = create<IotState>((set, get) => ({
     set((state) => ({
       notifications: state.notifications.map((n) => ({ ...n, read: true })),
     })),
+
+  clearNotifications: () => set({ notifications: [] }),
 }));
