@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Wifi, WifiOff, Zap } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 
@@ -103,16 +103,30 @@ export function WifiStatusCard({
   lastUpdated,
 }: WifiStatusCardProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const profile = getSignalProfile(isOnline, rssi);
+  const [barAnim] = useState(() => new Animated.Value(profile.percent));
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 10000);
     return () => clearInterval(timer);
   }, []);
 
-  const profile = getSignalProfile(isOnline, rssi);
+  useEffect(() => {
+    Animated.timing(barAnim, {
+      toValue: profile.percent,
+      duration: 420,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [barAnim, profile.percent]);
+
   const resolvedMbps = resolveLinkSpeed(isOnline, linkSpeedMbps, rssi);
   const badgeColor = isOnline ? theme.colors.statusOnline : theme.colors.statusDanger;
   const badgeBg = isOnline ? theme.colors.statusOnlineBg : theme.colors.statusDangerBg;
+  const animatedWidth = barAnim.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
 
   return (
     <View style={styles.card}>
@@ -153,11 +167,11 @@ export function WifiStatusCard({
           </Text>
         </View>
         <View style={styles.progressTrack}>
-          <View
+          <Animated.View
             style={[
               styles.progressFill,
               {
-                width: `${profile.percent}%`,
+                width: animatedWidth,
                 backgroundColor: profile.color,
               },
             ]}

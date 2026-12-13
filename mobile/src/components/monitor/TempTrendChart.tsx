@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -17,6 +16,7 @@ import Svg, {
 } from 'react-native-svg';
 import { Droplets, Fan, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
+import { SkeletonBlock } from '../ui/SkeletonBlock';
 import type { AlertStatus, ChartDataPoint, MonitorTimeRange } from '../../types/iot';
 
 const RANGES: { key: MonitorTimeRange; label: string }[] = [
@@ -251,9 +251,13 @@ export function TempTrendChart({
 
       {/* Area Grafik (Y-Axis Native + Plot SVG + X-Axis Native) */}
       {loading ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={styles.stateText}>Memuat data grafik…</Text>
+        <View style={styles.skeletonWrap}>
+          <SkeletonBlock height={PLOT_HEIGHT} borderRadius={16} />
+          <View style={styles.skeletonAxisRow}>
+            <SkeletonBlock width={44} height={10} borderRadius={6} />
+            <SkeletonBlock width={44} height={10} borderRadius={6} />
+            <SkeletonBlock width={44} height={10} borderRadius={6} />
+          </View>
         </View>
       ) : error ? (
         <View style={styles.centerState}>
@@ -684,6 +688,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 16,
+  },
+  skeletonWrap: {
+    gap: 10,
+  },
+  skeletonAxisRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
   },
   stateText: {
     color: theme.colors.textMuted,

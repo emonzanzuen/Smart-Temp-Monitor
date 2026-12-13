@@ -1,9 +1,11 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Droplets } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 import { useIotStore } from '../../store/useIotStore';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const RING_RADIUS = 46;
 const FULL_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~289.03
@@ -23,8 +25,22 @@ export function HumidityRingCard() {
   const hasHumidity = useIotStore((s) => s.hasHumidity);
 
   const clamped = Math.min(100, Math.max(0, kelembapan));
-  const progressLength = (clamped / 100) * VISIBLE_ARC;
-  const strokeDashoffset = VISIBLE_ARC - progressLength;
+  const targetValue = hasHumidity ? clamped : 0;
+  const [humAnim] = useState(() => new Animated.Value(targetValue));
+
+  useEffect(() => {
+    Animated.timing(humAnim, {
+      toValue: targetValue,
+      duration: 480,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [humAnim, targetValue]);
+
+  const animatedOffset = humAnim.interpolate({
+    inputRange: [0, 100],
+    outputRange: [VISIBLE_ARC, 0],
+  });
   const label = getHumidityLabel(clamped, hasHumidity);
 
   return (
@@ -48,7 +64,7 @@ export function HumidityRingCard() {
           />
 
           {/* Progres cyan */}
-          <Circle
+          <AnimatedCircle
             cx={60}
             cy={60}
             r={RING_RADIUS}
@@ -57,7 +73,7 @@ export function HumidityRingCard() {
             strokeWidth={7}
             strokeLinecap="round"
             strokeDasharray={`${VISIBLE_ARC} ${FULL_CIRCUMFERENCE}`}
-            strokeDashoffset={hasHumidity ? strokeDashoffset : VISIBLE_ARC}
+            strokeDashoffset={animatedOffset}
             rotation={START_ROTATION}
             origin="60, 60"
           />

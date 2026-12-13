@@ -1,6 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Bell, Cpu, Flame, Radar, Snowflake, Thermometer, WifiOff } from 'lucide-react-native';
+import {
+  Bell,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
+  Flame,
+  Radar,
+  Snowflake,
+  Thermometer,
+  WifiOff,
+} from 'lucide-react-native';
 import { router } from 'expo-router';
 import { theme } from '../../constants/theme';
 import {
@@ -12,6 +22,7 @@ import {
   triggerDemoPirToggle,
 } from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticLight, hapticSelection } from '../../utils/haptics';
 
 function formatClock(timestamp: number | null): string {
   if (!timestamp) return 'Menunggu data';
@@ -29,6 +40,7 @@ export function DashboardHeader() {
   const unreadCount = useIotStore(
     (s) => s.notifications.filter((n) => !n.read).length
   );
+  const [demoCollapsed, setDemoCollapsed] = useState(false);
 
   const statusMeta =
     connectionStatus === 'online'
@@ -38,10 +50,13 @@ export function DashboardHeader() {
         : { label: 'Menghubungkan', color: theme.colors.statusWarning };
 
   const handleToggleDemo = () => {
+    hapticSelection();
     if (demoMode) {
       stopDemoMode();
+      setDemoCollapsed(false);
     } else {
       startDemoMode();
+      setDemoCollapsed(false);
     }
   };
 
@@ -99,39 +114,74 @@ export function DashboardHeader() {
 
       {demoMode && (
         <View style={styles.demoStrip}>
-          <Text style={styles.demoStripTitle}>Simulasi NodeMCU Aktif</Text>
-          <View style={styles.demoChips}>
-            <Pressable
-              onPress={triggerDemoNormal}
-              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
-            >
-              <Snowflake size={12} color={theme.colors.statusNormal} />
-              <Text style={styles.simChipText}>Normal</Text>
-            </Pressable>
-            <Pressable
-              onPress={triggerDemoHeatSpike}
-              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
-            >
-              <Flame size={12} color={theme.colors.statusDanger} />
-              <Text style={styles.simChipText}>Panas +5°</Text>
-            </Pressable>
-            <Pressable
-              onPress={triggerDemoPirToggle}
-              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
-            >
-              <Radar size={12} color={theme.colors.statusWarning} />
-              <Text style={styles.simChipText}>PIR</Text>
-            </Pressable>
-            <Pressable
-              onPress={triggerDemoOfflineToggle}
-              style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
-            >
-              <WifiOff size={12} color={theme.colors.textSecondary} />
-              <Text style={styles.simChipText}>
-                {connectionStatus === 'offline' ? 'Online' : 'Offline'}
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              setDemoCollapsed((prev) => !prev);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={demoCollapsed ? 'Tampilkan kontrol demo' : 'Sembunyikan kontrol demo'}
+            style={styles.demoStripHeader}
+          >
+            <Text style={styles.demoStripTitle}>Simulasi NodeMCU Aktif</Text>
+            <View style={styles.collapseBtn}>
+              <Text style={styles.collapseText}>
+                {demoCollapsed ? 'Buka' : 'Tutup'}
               </Text>
-            </Pressable>
-          </View>
+              {demoCollapsed ? (
+                <ChevronDown size={13} color={theme.colors.textMuted} />
+              ) : (
+                <ChevronUp size={13} color={theme.colors.textMuted} />
+              )}
+            </View>
+          </Pressable>
+
+          {!demoCollapsed && (
+            <View style={styles.demoChips}>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  triggerDemoNormal();
+                }}
+                style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+              >
+                <Snowflake size={12} color={theme.colors.statusNormal} />
+                <Text style={styles.simChipText}>Normal</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  triggerDemoHeatSpike();
+                }}
+                style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+              >
+                <Flame size={12} color={theme.colors.statusDanger} />
+                <Text style={styles.simChipText}>Panas +5°</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  triggerDemoPirToggle();
+                }}
+                style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+              >
+                <Radar size={12} color={theme.colors.statusWarning} />
+                <Text style={styles.simChipText}>PIR</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  triggerDemoOfflineToggle();
+                }}
+                style={({ pressed }) => [styles.simChip, pressed && styles.btnPressed]}
+              >
+                <WifiOff size={12} color={theme.colors.textSecondary} />
+                <Text style={styles.simChipText}>
+                  {connectionStatus === 'offline' ? 'Online' : 'Offline'}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -257,11 +307,26 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     gap: 8,
   },
+  demoStripHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   demoStripTitle: {
     color: theme.colors.humidityAccent,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.3,
+  },
+  collapseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  collapseText: {
+    color: theme.colors.textMuted,
+    fontSize: 11,
+    fontWeight: '500',
   },
   demoChips: {
     flexDirection: 'row',

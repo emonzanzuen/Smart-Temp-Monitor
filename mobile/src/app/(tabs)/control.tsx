@@ -12,7 +12,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Fan,
   Gauge,
   Volume2,
   VolumeX,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react-native';
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
 import { WifiTelemetryCard } from '../../components/dashboard/WifiTelemetryCard';
+import { SpinningFanIcon } from '../../components/ui/SpinningFanIcon';
 import { theme } from '../../constants/theme';
 import {
   publishBuzzer,
@@ -28,6 +28,7 @@ import {
   publishThreshold,
 } from '../../services/mqttClient';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticLight, hapticMedium, hapticSelection, hapticSuccess } from '../../utils/haptics';
 import type { ControlMode, HardwareFlags } from '../../types/iot';
 
 const MIN_THRESHOLD = 15;
@@ -78,6 +79,7 @@ export default function ControlScreen() {
         if (thresholdTimer.current) clearTimeout(thresholdTimer.current);
         setThresholdPending(false);
         setThresholdDirty(false);
+        hapticSuccess();
         showFeedback('Batas suhu berhasil diperbarui');
       }
     });
@@ -94,6 +96,7 @@ export default function ControlScreen() {
 
   const sendMode = (nextMode: ControlMode) => {
     if (nextMode === mode) return;
+    hapticSelection();
     if (publishMode(nextMode)) {
       showFeedback(`Perintah mode ${nextMode} dikirim`);
     } else {
@@ -102,6 +105,7 @@ export default function ControlScreen() {
   };
 
   const changeThreshold = (delta: number) => {
+    hapticLight();
     const current = thresholdDirty ? thresholdDraft : threshold;
     const next = Math.min(
       MAX_THRESHOLD,
@@ -113,6 +117,7 @@ export default function ControlScreen() {
 
   const saveThreshold = () => {
     if (!thresholdDirty || thresholdPending) return;
+    hapticMedium();
     if (!publishThreshold(thresholdDraft)) {
       showFeedback('MQTT belum terhubung. Batas suhu belum tersimpan.');
       return;
@@ -128,6 +133,7 @@ export default function ControlScreen() {
   };
 
   const toggleBuzzer = () => {
+    hapticMedium();
     const nextMuted = !buzzerMuted;
     if (publishBuzzer(nextMuted)) {
       showFeedback(`Perintah buzzer ${nextMuted ? 'MUTE' : 'UNMUTE'} dikirim`);
@@ -138,6 +144,7 @@ export default function ControlScreen() {
 
   const toggleFan = () => {
     if (mode !== 'MANUAL' || pendingFanCommand) return;
+    hapticMedium();
     const nextState = fanState === 'ON' ? 'OFF' : 'ON';
     if (!publishRelay(nextState)) {
       showFeedback('MQTT belum terhubung. Perintah kipas gagal dikirim.');
@@ -199,7 +206,11 @@ export default function ControlScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeading}>
             <View style={[styles.headingIcon, styles.fanIcon]}>
-              <Fan size={18} color={fanState === 'ON' ? theme.colors.fanActive : theme.colors.textMuted} />
+              <SpinningFanIcon
+                spinning={fanState === 'ON'}
+                size={18}
+                color={fanState === 'ON' ? theme.colors.fanActive : theme.colors.textMuted}
+              />
             </View>
             <View style={styles.headingCopy}>
               <Text style={styles.cardTitle}>Kipas pendingin</Text>

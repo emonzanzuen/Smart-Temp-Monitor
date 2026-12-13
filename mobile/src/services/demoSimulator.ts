@@ -53,6 +53,10 @@ function computeStatus(suhu: number, threshold: number): AlertStatus {
 
 function applyAutoFanLogic() {
   if (sim.mode !== 'AUTO') return;
+  if (!sim.pir) {
+    sim.kipas = 'OFF';
+    return;
+  }
   if (sim.suhu >= sim.threshold) {
     sim.kipas = 'ON';
   } else if (sim.suhu <= sim.threshold - 1.5) {

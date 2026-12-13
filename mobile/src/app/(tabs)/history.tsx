@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,7 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, Download, Droplets, Fan, RefreshCw, Thermometer } from 'lucide-react-native';
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
+import { SkeletonBlock } from '../../components/ui/SkeletonBlock';
 import { theme } from '../../constants/theme';
+import { hapticLight, hapticSuccess } from '../../utils/haptics';
 import { exportHistoryCsv } from '../../services/csvExport';
 import {
   fetchAllHistoryLogs,
@@ -212,6 +215,7 @@ export default function HistoryScreen() {
     try {
       const allRows = await fetchAllHistoryLogs(appliedFilters);
       await exportHistoryCsv(allRows);
+      hapticSuccess();
       setFeedback(`${allRows.length} baris berhasil diekspor ke CSV.`);
     } catch (exportError) {
       setFeedback(exportError instanceof Error ? exportError.message : 'Ekspor CSV gagal.');
@@ -228,6 +232,17 @@ export default function HistoryScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && rows.length > 0}
+            onRefresh={() => {
+              hapticLight();
+              applyFilters({ ...appliedFilters });
+            }}
+            tintColor={theme.colors.humidityAccent}
+            colors={[theme.colors.humidityAccent]}
+          />
+        }
       >
         <DashboardHeader />
 
@@ -376,9 +391,20 @@ export default function HistoryScreen() {
         {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
 
         {loading ? (
-          <View style={styles.stateCard}>
-            <ActivityIndicator color={theme.colors.primary} />
-            <Text style={styles.stateText}>Mengambil log dari Supabase…</Text>
+          <View style={styles.skeletonList}>
+            {[0, 1, 2].map((idx) => (
+              <View key={idx} style={styles.skeletonCard}>
+                <View style={styles.skeletonTopRow}>
+                  <SkeletonBlock width="48%" height={12} borderRadius={6} />
+                  <SkeletonBlock width={64} height={22} borderRadius={999} />
+                </View>
+                <SkeletonBlock height={58} borderRadius={16} />
+                <View style={styles.skeletonMetricRow}>
+                  <SkeletonBlock width="46%" height={28} borderRadius={10} />
+                  <SkeletonBlock width="46%" height={28} borderRadius={10} />
+                </View>
+              </View>
+            ))}
           </View>
         ) : error && rows.length === 0 ? (
           <View style={styles.stateCard}>
@@ -474,6 +500,10 @@ const styles = StyleSheet.create({
   disabledButton: { opacity: 0.5 },
   feedbackText: { color: theme.colors.statusOnline, backgroundColor: theme.colors.statusOnlineBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 10, lineHeight: 15 },
   stateCard: { minHeight: 140, backgroundColor: theme.colors.surface, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.card, padding: 20, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  skeletonList: { gap: 10 },
+  skeletonCard: { backgroundColor: theme.colors.surface, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.cardCompact, padding: 14, gap: 11 },
+  skeletonTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skeletonMetricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   stateText: { color: theme.colors.textMuted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
   errorTitle: { color: theme.colors.statusWarning, fontSize: 13, fontWeight: '700' },
   emptyTitle: { color: theme.colors.textSecondary, fontSize: 13, fontWeight: '600' },

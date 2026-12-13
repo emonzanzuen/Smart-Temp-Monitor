@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Droplets, Fan, Thermometer } from 'lucide-react-native';
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
@@ -117,6 +117,14 @@ export default function MonitorScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.humidityAccent}
+            colors={[theme.colors.humidityAccent]}
+          />
+        }
       >
         <DashboardHeader />
         <DeviceAlertBanner />

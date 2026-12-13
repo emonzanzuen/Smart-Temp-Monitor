@@ -1,9 +1,10 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { theme } from '../../constants/theme';
 import { publishMode } from '../../services/mqttClient';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticSelection } from '../../utils/haptics';
 import type { AlertStatus, ControlMode } from '../../types/iot';
 
 const MIN_TEMP = 15;
@@ -67,14 +68,35 @@ export function TempArcGauge({ onFeedback }: TempArcGaugeProps) {
   const threshold = useIotStore((s) => s.threshold);
   const status = useIotStore((s) => s.status);
   const mode = useIotStore((s) => s.mode);
+  const [tempAnim] = useState(() => new Animated.Value(suhu));
+  const [displayTemp, setDisplayTemp] = useState(suhu);
+
+  useEffect(() => {
+    const id = tempAnim.addListener(({ value }) => {
+      setDisplayTemp(value);
+    });
+    return () => {
+      tempAnim.removeListener(id);
+    };
+  }, [tempAnim]);
+
+  useEffect(() => {
+    Animated.timing(tempAnim, {
+      toValue: suhu,
+      duration: 480,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [suhu, tempAnim]);
 
   const arcPath = describeArc(CX, CY, RADIUS, START_ANGLE, SWEEP_ANGLE);
-  const thumbPos = polarToCartesian(CX, CY, RADIUS, tempToAngle(suhu));
+  const thumbPos = polarToCartesian(CX, CY, RADIUS, tempToAngle(displayTemp));
   const threshPos = polarToCartesian(CX, CY, RADIUS, tempToAngle(threshold));
   const badge = getStatusBadgeStyle(status);
 
   const handleModePress = (nextMode: ControlMode) => {
     if (nextMode === mode) return;
+    hapticSelection();
     const sent = publishMode(nextMode);
     if (sent) {
       onFeedback?.(`Perintah Mode ${nextMode} dikirim ke NodeMCU`);

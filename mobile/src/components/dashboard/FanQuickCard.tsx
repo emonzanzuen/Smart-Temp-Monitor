@@ -1,9 +1,10 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Fan } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
-import { publishQuickFanToggle } from '../../services/mqttClient';
+import { publishRelay } from '../../services/mqttClient';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticMedium } from '../../utils/haptics';
+import { SpinningFanIcon } from '../ui/SpinningFanIcon';
 
 interface FanQuickCardProps {
   onFeedback?: (msg: string) => void;
@@ -14,16 +15,15 @@ export function FanQuickCard({ onFeedback }: FanQuickCardProps) {
   const mode = useIotStore((s) => s.mode);
   const pendingFanCommand = useIotStore((s) => s.pendingFanCommand);
   const isOn = kipas === 'ON';
+  const isManual = mode === 'MANUAL';
 
   const handleToggle = () => {
-    if (pendingFanCommand) return;
-    const { sent, nextState } = publishQuickFanToggle();
+    if (!isManual || pendingFanCommand) return;
+    hapticMedium();
+    const nextState = isOn ? 'OFF' : 'ON';
+    const sent = publishRelay(nextState);
     if (sent) {
-      onFeedback?.(
-        mode === 'AUTO'
-          ? `Beralih ke MANUAL • Kipas ${nextState}`
-          : `Perintah Kipas ${nextState} dikirim`
-      );
+      onFeedback?.(`Perintah Kipas ${nextState} dikirim`);
     } else {
       onFeedback?.('MQTT belum terhubung — kontrol kipas gagal dikirim');
     }
@@ -45,7 +45,8 @@ export function FanQuickCard({ onFeedback }: FanQuickCardProps) {
           <ActivityIndicator size="large" color={theme.colors.fanActive} />
         ) : (
           <View style={[styles.iconHalo, isOn && styles.iconHaloActive]}>
-            <Fan
+            <SpinningFanIcon
+              spinning={isOn}
               size={38}
               color={isOn ? theme.colors.fanActive : theme.colors.toggleThumbOff}
               strokeWidth={2}
@@ -59,11 +60,15 @@ export function FanQuickCard({ onFeedback }: FanQuickCardProps) {
 
       <Pressable
         onPress={handleToggle}
-        disabled={pendingFanCommand}
+        disabled={!isManual || pendingFanCommand}
         accessibilityRole="switch"
-        accessibilityState={{ checked: isOn }}
+        accessibilityState={{ checked: isOn, disabled: !isManual || pendingFanCommand }}
         accessibilityLabel="Saklar cepat kipas pendingin"
-        style={[styles.toggleTrack, !isOn && styles.toggleTrackOff]}
+        style={[
+          styles.toggleTrack,
+          !isOn && styles.toggleTrackOff,
+          !isManual && styles.toggleDisabled,
+        ]}
       >
         <View
           style={[
@@ -150,6 +155,9 @@ const styles = StyleSheet.create({
   },
   toggleTrackOff: {
     opacity: 0.95,
+  },
+  toggleDisabled: {
+    opacity: 0.4,
   },
   toggleThumb: {
     width: 52,
