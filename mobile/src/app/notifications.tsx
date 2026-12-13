@@ -1,12 +1,23 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AlertTriangle, ArrowLeft, BellRing, CheckCheck, Info, ShieldAlert } from 'lucide-react-native';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BellRing,
+  CheckCheck,
+  Info,
+  Send,
+  Settings,
+  ShieldAlert,
+} from 'lucide-react-native';
 import { theme } from '../constants/theme';
 import { sendLocalPushNotification } from '../services/pushNotifications';
+import { isTelegramConfigured, sendTelegramTestAlert } from '../services/telegram';
 import { useIotStore } from '../store/useIotStore';
 import type { NotificationSeverity } from '../types/iot';
+import { hapticLight, hapticMedium, hapticSuccess } from '../utils/haptics';
 
 function formatTime(ts: number): string {
   const d = new Date(ts);
@@ -31,13 +42,24 @@ export default function NotificationsScreen() {
   const markAllNotificationsRead = useIotStore((s) => s.markAllNotificationsRead);
   const addNotification = useIotStore((s) => s.addNotification);
   const suhu = useIotStore((s) => s.suhu);
+  const demoMode = useIotStore((s) => s.demoMode);
+
   const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+  const [telegramSending, setTelegramSending] = useState(false);
+  const [telegramFeedback, setTelegramFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const telegramReady = demoMode || isTelegramConfigured();
 
   const handleTestPush = async () => {
+    hapticMedium();
     const title = 'Tes Push Notifikasi';
     const body = `Smart Temp Monitor aktif • Suhu saat ini ${suhu.toFixed(1)}°C.`;
     addNotification('info', title, body, false);
     const res = await sendLocalPushNotification(title, body);
+    if (res.sent) hapticSuccess();
     setPushFeedback(
       res.sent
         ? 'Push notifikasi terkirim. Jika belum melayang, aktifkan "Notifikasi Mengambang" untuk Expo Go di Pengaturan HP.'
@@ -45,12 +67,26 @@ export default function NotificationsScreen() {
     );
   };
 
+  const handleTestTelegram = async () => {
+    if (telegramSending) return;
+    hapticMedium();
+    setTelegramSending(true);
+    setTelegramFeedback(null);
+    const res = await sendTelegramTestAlert();
+    setTelegramSending(false);
+    setTelegramFeedback(res);
+    if (res.ok) {
+      hapticSuccess();
+      addNotification('info', 'Tes Bot Telegram', res.message, false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
-          style={styles.backBtn}
+          style={styles.iconBtn}
           accessibilityRole="button"
           accessibilityLabel="Kembali"
         >
@@ -62,16 +98,30 @@ export default function NotificationsScreen() {
           style={styles.testPushBtn}
           accessibilityRole="button"
         >
-          <BellRing size={15} color={theme.colors.humidityAccent} />
+          <BellRing size={14} color={theme.colors.humidityAccent} />
           <Text style={styles.testPushText}>Tes Push</Text>
         </Pressable>
         <Pressable
-          onPress={markAllNotificationsRead}
-          style={styles.markAllBtn}
+          onPress={() => {
+            hapticLight();
+            markAllNotificationsRead();
+          }}
+          style={styles.iconBtn}
           accessibilityRole="button"
+          accessibilityLabel="Tandai semua dibaca"
         >
-          <CheckCheck size={16} color={theme.colors.primary} />
-          <Text style={styles.markAllText}>Baca</Text>
+          <CheckCheck size={17} color={theme.colors.primary} />
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            router.push('/settings');
+          }}
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Buka Preferensi"
+        >
+          <Settings size={17} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
 
@@ -81,7 +131,59 @@ export default function NotificationsScreen() {
         </View>
       )}
 
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {/* Kartu Integrasi Bot Telegram (PRD 5.5) */}
+        <View style={styles.telegramCard}>
+          <View style={styles.telegramTop}>
+            <View style={styles.telegramTitleGroup}>
+              <View style={styles.telegramIconWrap}>
+                <Send size={16} color={theme.colors.primary} />
+              </View>
+              <View style={styles.telegramCopy}>
+                <Text style={styles.telegramTitle}>Bot Telegram</Text>
+                <Text style={styles.telegramSub} numberOfLines={1}>
+                  {demoMode
+                    ? 'Mode Simulasi Aktif'
+                    : telegramReady
+                      ? 'Terhubung • Edge Function'
+                      : 'Supabase .env belum diatur'}
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              onPress={() => void handleTestTelegram()}
+              disabled={telegramSending}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.telegramBtn,
+                telegramSending && styles.btnDisabled,
+                pressed && styles.btnPressed,
+              ]}
+            >
+              {telegramSending ? (
+                <ActivityIndicator size="small" color={theme.colors.background} />
+              ) : (
+                <Send size={13} color={theme.colors.background} />
+              )}
+              <Text style={styles.telegramBtnText}>
+                {telegramSending ? 'Mengirim…' : 'Tes Bot'}
+              </Text>
+            </Pressable>
+          </View>
+
+          {telegramFeedback && (
+            <Text
+              style={[
+                styles.telegramFeedback,
+                telegramFeedback.ok ? styles.feedbackOk : styles.feedbackErr,
+              ]}
+            >
+              {telegramFeedback.message}
+            </Text>
+          )}
+        </View>
+
         {notifications.map((item) => (
           <View
             key={item.id}
@@ -117,11 +219,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    gap: 10,
+    gap: 8,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
+  iconBtn: {
+    width: 38,
+    height: 38,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.surfaceBorder,
@@ -135,22 +237,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flex: 1,
   },
-  markAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.surfaceBorder,
-    borderWidth: 1,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  markAllText: {
-    color: theme.colors.primary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
   testPushBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -159,12 +245,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(24, 224, 209, 0.3)',
     borderWidth: 1,
     borderRadius: theme.radius.pill,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
   testPushText: {
     color: theme.colors.humidityAccent,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   feedbackBar: {
@@ -183,6 +269,79 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 24,
     gap: 10,
+  },
+  telegramCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 14,
+    gap: 10,
+  },
+  telegramTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  telegramTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  telegramIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  telegramCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  telegramTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  telegramSub: {
+    color: theme.colors.textMuted,
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  telegramBtn: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  telegramBtnText: {
+    color: theme.colors.background,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  btnDisabled: {
+    opacity: 0.6,
+  },
+  btnPressed: {
+    opacity: 0.85,
+  },
+  telegramFeedback: {
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  feedbackOk: {
+    color: theme.colors.statusOnline,
+  },
+  feedbackErr: {
+    color: theme.colors.statusWarning,
   },
   itemCard: {
     backgroundColor: theme.colors.surface,

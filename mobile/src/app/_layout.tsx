@@ -6,9 +6,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { theme } from '../constants/theme';
 import { connectMqtt, disconnectMqtt } from '../services/mqttClient';
 import { setupPushNotifications } from '../services/pushNotifications';
+import { usePreferencesStore } from '../store/usePreferencesStore';
 
 export default function RootLayout() {
   useEffect(() => {
+    void usePreferencesStore.getState().hydratePreferences();
     void setupPushNotifications();
     connectMqtt();
     return () => {
@@ -30,6 +32,10 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen
               name="notifications"
+              options={{ presentation: 'card', animation: 'slide_from_right' }}
+            />
+            <Stack.Screen
+              name="settings"
               options={{ presentation: 'card', animation: 'slide_from_right' }}
             />
           </Stack>

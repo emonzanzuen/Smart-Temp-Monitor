@@ -27,13 +27,13 @@ Dokumen ini berisi daftar peningkatan prioritas untuk membuat aplikasi **Smart T
 ## 2. Prioritas Menengah — Nilai Tambah Fitur IoT
 
 ### 2.1 Kartu Integrasi & Tombol "Tes Bot Telegram"
-- [ ] Lengkapi halaman **Notifikasi** (`mobile/src/app/notifications.tsx`) sesuai PRD Bagian 5.5 dengan kartu status integrasi **Bot Telegram** dan tombol **Tes Kirim Bot Telegram** (terhubung ke Edge Function `telegram-alert` milik Backend).
+- [V] Lengkapi halaman **Notifikasi** (`mobile/src/app/notifications.tsx`) sesuai PRD Bagian 5.5 dengan kartu status integrasi **Bot Telegram** dan tombol **Tes Kirim Bot Telegram** (terhubung ke Edge Function `telegram-alert` milik Backend).
 
 ### 2.2 Mini Sparkline Tren Suhu di Dashboard
-- [ ] Tambahkan pratinjau grafik mini (*sparkline*) 15 menit terakhir + indikator arah tren (`+0.4°C naik` / `stabil` / `turun`) di **Dashboard** (`index.tsx`) agar tren suhu terbaca cepat tanpa pindah tab.
+- [V] Tambahkan pratinjau grafik mini (*sparkline*) 15 menit terakhir + indikator arah tren (`+0.4°C naik` / `stabil` / `turun`) di **Dashboard** (`index.tsx`) agar tren suhu terbaca cepat tanpa pindah tab.
 
 ### 2.3 Pengaturan Preferensi Pengguna (Lokal)
-- [ ] Simpan preferensi lokal (misal via `@react-native-async-storage/async-storage`):
+- [V] Simpan preferensi lokal (misal via `@react-native-async-storage/async-storage`):
   - Ubah nama ruangan yang ditampilkan di header (contoh: *Lab Komputer SMKN 1*, *Ruang Server*).
   - Toggle kategori push notifikasi (Suhu `+5°C`, Kipas `ON/OFF`, Sensor PIR, Perangkat Offline/Online) agar pengguna dapat memilih notifikasi yang diinginkan.
 

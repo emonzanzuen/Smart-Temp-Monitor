@@ -8,6 +8,7 @@ import { TempArcGauge } from '../../components/dashboard/TempArcGauge';
 import { FanQuickCard } from '../../components/dashboard/FanQuickCard';
 import { HumidityRingCard } from '../../components/dashboard/HumidityRingCard';
 import { PirSummaryCard } from '../../components/dashboard/PirSummaryCard';
+import { TempSparklineCard } from '../../components/dashboard/TempSparklineCard';
 import { WifiSummaryCard } from '../../components/dashboard/WifiSummaryCard';
 
 export default function DashboardScreen() {
@@ -56,6 +57,7 @@ export default function DashboardScreen() {
           <HumidityRingCard />
         </View>
 
+        <TempSparklineCard />
         <PirSummaryCard />
       </ScrollView>
     </SafeAreaView>

@@ -22,6 +22,7 @@ import {
   triggerDemoPirToggle,
 } from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
+import { usePreferencesStore } from '../../store/usePreferencesStore';
 import { hapticLight, hapticMedium, hapticSelection } from '../../utils/haptics';
 
 function formatClock(timestamp: number | null): string {
@@ -39,6 +40,7 @@ export function DashboardHeader() {
   const demoMode = useIotStore((s) => s.demoMode);
   const presentationMode = useIotStore((s) => s.presentationMode);
   const togglePresentationMode = useIotStore((s) => s.togglePresentationMode);
+  const roomName = usePreferencesStore((s) => s.roomName);
   const unreadCount = useIotStore(
     (s) => s.notifications.filter((n) => !n.read).length
   );
@@ -88,7 +90,7 @@ export function DashboardHeader() {
           </Pressable>
           <View style={styles.titleBlock}>
             <Text style={styles.title} numberOfLines={1}>
-              Smart Temp Monitor
+              {roomName}
             </Text>
             <View style={styles.statusRow}>
               <View style={[styles.statusDot, { backgroundColor: statusMeta.color }]} />

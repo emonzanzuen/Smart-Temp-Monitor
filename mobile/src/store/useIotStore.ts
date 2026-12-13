@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { sendLocalPushNotification } from '../services/pushNotifications';
+import { usePreferencesStore, type NotifPreferences } from './usePreferencesStore';
 import type {
   AlertStatus,
   ChartDataPoint,
@@ -136,13 +137,15 @@ export const useIotStore = create<IotState>((set, get) => ({
     const nextMode: ControlMode = payload.mode === 'MANUAL' ? 'MANUAL' : 'AUTO';
     const nextStatus: AlertStatus = payload.status ?? prev.status;
     const nextSensorOk = payload.sensor_ok !== undefined ? Boolean(payload.sensor_ok) : true;
+    const notifPrefs = usePreferencesStore.getState().notifPrefs;
     const pushQueue: { title: string; message: string }[] = [];
 
     const recordAlert = (
       id: string,
       severity: NotificationSeverity,
       title: string,
-      message: string
+      message: string,
+      category: keyof NotifPreferences
     ) => {
       nextNotifications.unshift({
         id,
@@ -152,7 +155,9 @@ export const useIotStore = create<IotState>((set, get) => ({
         timestamp: now,
         read: false,
       });
-      pushQueue.push({ title, message });
+      if (notifPrefs[category]) {
+        pushQueue.push({ title, message });
+      }
     };
 
     // Catat log & notifikasi PIR saat terjadi transisi gerakan terdeteksi
@@ -168,7 +173,8 @@ export const useIotStore = create<IotState>((set, get) => ({
           `pir-alert-${now}`,
           'warning',
           'Ada Orang Terdeteksi',
-          'Sensor PIR AM312 mendeteksi keberadaan orang di ruangan.'
+          'Sensor PIR AM312 mendeteksi keberadaan orang di ruangan.',
+          'pir'
         );
       }
     }
@@ -185,7 +191,8 @@ export const useIotStore = create<IotState>((set, get) => ({
         `heat-${currentMilestone}-${now}`,
         'critical',
         `Suhu Di Atas ${currentMilestone}°C!`,
-        `Suhu ruangan mencapai ${nextSuhu.toFixed(1)}°C • Kipas ${nextFan} (${nextMode}).`
+        `Suhu ruangan mencapai ${nextSuhu.toFixed(1)}°C • Kipas ${nextFan} (${nextMode}).`,
+        'tempStep'
       );
       nextAlertMilestone = currentMilestone;
     } else if (nextSuhu <= 29.5) {
@@ -204,7 +211,8 @@ export const useIotStore = create<IotState>((set, get) => ({
         `fan-${now}`,
         'info',
         `Kipas ${nextFan === 'ON' ? 'Menyala' : 'Mati'}`,
-        `Status kipas berubah ke ${nextFan} (Mode ${nextMode}).`
+        `Status kipas berubah ke ${nextFan} (Mode ${nextMode}).`,
+        'fan'
       );
     }
 
@@ -216,7 +224,8 @@ export const useIotStore = create<IotState>((set, get) => ({
         `Mode ${nextMode} Aktif`,
         nextMode === 'AUTO'
           ? 'Kipas kembali mengikuti otomatisasi batas suhu.'
-          : 'Kipas kini dikendalikan secara manual.'
+          : 'Kipas kini dikendalikan secara manual.',
+        'mode'
       );
     }
 
@@ -226,7 +235,8 @@ export const useIotStore = create<IotState>((set, get) => ({
         `sensor-err-${now}`,
         'warning',
         'Sensor Suhu Bermasalah',
-        'Pembacaan sensor DS18B20/DHT11 gagal. Periksa sambungan kabel.'
+        'Pembacaan sensor DS18B20/DHT11 gagal. Periksa sambungan kabel.',
+        'device'
       );
     }
 
@@ -295,7 +305,9 @@ export const useIotStore = create<IotState>((set, get) => ({
         timestamp: now,
         read: false,
       });
-      void sendLocalPushNotification(title, message);
+      if (usePreferencesStore.getState().notifPrefs.device) {
+        void sendLocalPushNotification(title, message);
+      }
     }
 
     set({
@@ -336,7 +348,9 @@ export const useIotStore = create<IotState>((set, get) => ({
       ].slice(0, 30),
     }));
     if (sendPush) {
-      void sendLocalPushNotification(title, message);
+      if (usePreferencesStore.getState().notifPrefs.device) {
+        void sendLocalPushNotification(title, message);
+      }
     }
   },
 
