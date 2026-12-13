@@ -8,7 +8,6 @@ import {
   Flame,
   Radar,
   Snowflake,
-  Thermometer,
   WifiOff,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
@@ -24,6 +23,7 @@ import {
 import { useIotStore } from '../../store/useIotStore';
 import { usePreferencesStore } from '../../store/usePreferencesStore';
 import { hapticLight, hapticMedium, hapticSelection } from '../../utils/haptics';
+import { RoomIcon } from '../ui/RoomIcon';
 
 function formatClock(timestamp: number | null): string {
   if (!timestamp) return 'Menunggu data';
@@ -41,6 +41,7 @@ export function DashboardHeader() {
   const presentationMode = useIotStore((s) => s.presentationMode);
   const togglePresentationMode = useIotStore((s) => s.togglePresentationMode);
   const roomName = usePreferencesStore((s) => s.roomName);
+  const roomIcon = usePreferencesStore((s) => s.roomIcon);
   const unreadCount = useIotStore(
     (s) => s.notifications.filter((n) => !n.read).length
   );
@@ -86,7 +87,7 @@ export function DashboardHeader() {
             accessibilityLabel="Tekan tahan untuk Mode Presentasi"
             style={styles.iconAvatar}
           >
-            <Thermometer size={22} color={theme.colors.humidityAccent} strokeWidth={2.2} />
+            <RoomIcon icon={roomIcon} size={21} color={theme.colors.humidityAccent} strokeWidth={2.2} />
           </Pressable>
           <View style={styles.titleBlock}>
             <Text style={styles.title} numberOfLines={1}>

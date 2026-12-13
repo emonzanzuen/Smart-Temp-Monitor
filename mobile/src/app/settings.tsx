@@ -2,12 +2,29 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft, Bell, Check, Home } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Bell,
+  Check,
+  X,
+} from 'lucide-react-native';
+import { inferRoomIcon, RoomIcon, type RoomIconKey } from '../components/ui/RoomIcon';
 import { theme } from '../constants/theme';
 import { usePreferencesStore, type NotifPreferences } from '../store/usePreferencesStore';
-import { hapticSelection, hapticSuccess } from '../utils/haptics';
+import { hapticLight, hapticSelection, hapticSuccess } from '../utils/haptics';
 
-const ROOM_PRESETS = ['Smart Temp Monitor', 'Lab Komputer SMKN 1', 'Ruang Server', 'Ruang Kelas'];
+const MAX_ROOM_NAME = 32;
+
+const ROOM_PRESETS: {
+  name: string;
+  shortLabel: string;
+  icon: RoomIconKey;
+}[] = [
+  { name: 'Lab Komputer SMKN 1', shortLabel: 'Lab Komputer', icon: 'monitor' },
+  { name: 'Ruang Server', shortLabel: 'Ruang Server', icon: 'server' },
+  { name: 'Ruang Kelas', shortLabel: 'Ruang Kelas', icon: 'book' },
+  { name: 'Smart Temp Monitor', shortLabel: 'Default', icon: 'thermometer' },
+];
 
 const NOTIF_ITEMS: { key: keyof NotifPreferences; title: string; subtitle: string }[] = [
   {
@@ -39,15 +56,22 @@ const NOTIF_ITEMS: { key: keyof NotifPreferences; title: string; subtitle: strin
 
 export default function SettingsScreen() {
   const roomName = usePreferencesStore((s) => s.roomName);
+  const roomIcon = usePreferencesStore((s) => s.roomIcon);
   const notifPrefs = usePreferencesStore((s) => s.notifPrefs);
   const setRoomName = usePreferencesStore((s) => s.setRoomName);
   const toggleNotifPref = usePreferencesStore((s) => s.toggleNotifPref);
 
   const [draftName, setDraftName] = useState(roomName);
+  const [draftIcon, setDraftIcon] = useState<RoomIconKey>(roomIcon);
+  const [inputFocused, setInputFocused] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
 
+  const normalizedDraft = draftName.trim() || 'Smart Temp Monitor';
+  const isDirty = normalizedDraft !== roomName || draftIcon !== roomIcon;
+
   const handleSaveName = () => {
-    setRoomName(draftName);
+    setRoomName(normalizedDraft, draftIcon);
+    setDraftName(normalizedDraft);
     hapticSuccess();
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 1800);
@@ -68,57 +92,139 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Card 1: Nama Ruangan */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.iconWrap}>
-              <Home size={16} color={theme.colors.humidityAccent} />
+        {/* Card 1: Identitas & Nama Ruangan */}
+        <View style={styles.roomCard}>
+          <View style={styles.roomTopRow}>
+            <Text style={styles.roomEyebrow}>IDENTITAS RUANGAN</Text>
+            <Text style={styles.charCounter}>
+              {draftName.length}/{MAX_ROOM_NAME}
+            </Text>
+          </View>
+
+          {/* Live Preview Header */}
+          <View style={styles.previewStage}>
+            <View style={styles.previewAvatar}>
+              <RoomIcon icon={draftIcon} size={17} color={theme.colors.humidityAccent} strokeWidth={2.2} />
             </View>
-            <View style={styles.cardHeaderText}>
-              <Text style={styles.cardTitle}>Nama Ruangan</Text>
-              <Text style={styles.cardSub}>Ditampilkan pada header utama aplikasi</Text>
+            <View style={styles.previewCopy}>
+              <Text style={styles.previewTitle} numberOfLines={1}>
+                {normalizedDraft}
+              </Text>
+              <View style={styles.previewStatusRow}>
+                <View style={styles.previewOnlineDot} />
+                <Text style={styles.previewSub}>Online • Pratinjau Header</Text>
+              </View>
             </View>
           </View>
 
-          <View style={styles.inputRow}>
+          {/* Precision Input Field */}
+          <View style={[styles.inputShell, inputFocused && styles.inputShellFocused]}>
             <TextInput
               value={draftName}
-              onChangeText={setDraftName}
-              placeholder="Contoh: Lab Komputer SMKN 1"
+              onChangeText={(text) => {
+                setDraftName(text);
+                setDraftIcon(inferRoomIcon(text));
+              }}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              placeholder="Masukkan nama ruangan…"
               placeholderTextColor={theme.colors.textMuted}
-              maxLength={32}
+              maxLength={MAX_ROOM_NAME}
+              returnKeyType="done"
+              onSubmitEditing={handleSaveName}
               style={styles.textInput}
             />
-            <Pressable
-              onPress={handleSaveName}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
-            >
-              <Check size={15} color={theme.colors.background} />
-              <Text style={styles.saveBtnText}>{savedToast ? 'Tersimpan' : 'Simpan'}</Text>
-            </Pressable>
+            {draftName.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  setDraftName('');
+                  setDraftIcon('thermometer');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Bersihkan teks"
+                style={styles.clearInputBtn}
+              >
+                <X size={13} color={theme.colors.textMuted} />
+              </Pressable>
+            )}
           </View>
 
-          <View style={styles.presetRow}>
+          {/* 2x2 Architectural Preset Tiles */}
+          <View style={styles.presetGrid}>
             {ROOM_PRESETS.map((preset) => {
-              const active = draftName.trim() === preset;
+              const active = normalizedDraft === preset.name && draftIcon === preset.icon;
               return (
                 <Pressable
-                  key={preset}
+                  key={preset.name}
                   onPress={() => {
                     hapticSelection();
-                    setDraftName(preset);
-                    setRoomName(preset);
+                    setDraftName(preset.name);
+                    setDraftIcon(preset.icon);
                   }}
-                  style={[styles.presetChip, active && styles.presetChipActive]}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.presetTile,
+                    active && styles.presetTileActive,
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  <Text style={[styles.presetText, active && styles.presetTextActive]}>
-                    {preset}
+                  <View style={[styles.presetIconBox, active && styles.presetIconBoxActive]}>
+                    <RoomIcon
+                      icon={preset.icon}
+                      size={15}
+                      color={active ? theme.colors.humidityAccent : theme.colors.textMuted}
+                      strokeWidth={2}
+                    />
+                  </View>
+                  <Text
+                    style={[styles.presetTileLabel, active && styles.presetTileLabelActive]}
+                    numberOfLines={1}
+                  >
+                    {preset.shortLabel}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
+
+          {/* Primary Save Action */}
+          <Pressable
+            onPress={handleSaveName}
+            disabled={!isDirty && !savedToast}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.saveActionBtn,
+              isDirty ? styles.saveActionBtnActive : styles.saveActionBtnIdle,
+              savedToast && styles.saveActionBtnSaved,
+              pressed && isDirty && styles.pressed,
+            ]}
+          >
+            {(savedToast || isDirty) && (
+              <Check
+                size={15}
+                color={
+                  savedToast
+                    ? theme.colors.statusNormal
+                    : theme.colors.background
+                }
+                strokeWidth={2.5}
+              />
+            )}
+            <Text
+              style={[
+                styles.saveActionText,
+                isDirty && styles.saveActionTextActive,
+                savedToast && styles.saveActionTextSaved,
+              ]}
+            >
+              {savedToast
+                ? 'Nama Ruangan Tersimpan'
+                : isDirty
+                  ? 'Simpan Perubahan'
+                  : 'Sudah Tersimpan'}
+            </Text>
+          </Pressable>
         </View>
 
         {/* Card 2: Filter Push Notifikasi */}
@@ -230,64 +336,184 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 1,
   },
-  inputRow: {
+  roomCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: theme.radius.card,
+    padding: 18,
+    gap: 14,
+  },
+  roomTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  roomEyebrow: {
+    color: theme.colors.textMuted,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+  },
+  charCounter: {
+    color: theme.colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  previewStage: {
+    backgroundColor: theme.colors.toggleTrack,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  previewAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  previewTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+  },
+  previewStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  previewOnlineDot: {
+    width: 6.5,
+    height: 6.5,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.statusOnline,
+  },
+  previewSub: {
+    color: theme.colors.textMuted,
+    fontSize: 11.5,
+  },
+  inputShell: {
+    height: 48,
+    backgroundColor: theme.colors.toggleTrack,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingLeft: 14,
+    paddingRight: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  inputShellFocused: {
+    borderColor: theme.colors.humidityAccent,
+  },
   textInput: {
     flex: 1,
-    height: 42,
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  clearInputBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  presetTile: {
+    width: '48.5%',
+    flexGrow: 1,
     backgroundColor: theme.colors.toggleTrack,
     borderColor: theme.colors.surfaceBorder,
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    color: theme.colors.textPrimary,
-    fontSize: 13.5,
-  },
-  saveBtn: {
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: theme.colors.humidityAccent,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 9,
   },
-  saveBtnText: {
+  presetTileActive: {
+    backgroundColor: theme.colors.surfaceActive,
+    borderColor: 'rgba(30, 227, 207, 0.35)',
+  },
+  presetIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetIconBoxActive: {
+    backgroundColor: theme.colors.statusOnlineBg,
+  },
+  presetTileLabel: {
+    color: theme.colors.textMuted,
+    fontSize: 12,
+    fontWeight: '500',
+    flex: 1,
+  },
+  presetTileLabelActive: {
+    color: theme.colors.textPrimary,
+    fontWeight: '600',
+  },
+  saveActionBtn: {
+    height: 44,
+    borderRadius: theme.radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: 2,
+  },
+  saveActionBtnActive: {
+    backgroundColor: theme.colors.humidityAccent,
+  },
+  saveActionBtnIdle: {
+    backgroundColor: theme.colors.surfaceElevated,
+  },
+  saveActionBtnSaved: {
+    backgroundColor: theme.colors.statusNormalBg,
+    borderColor: 'rgba(123, 232, 91, 0.3)',
+    borderWidth: 1,
+  },
+  saveActionText: {
+    color: theme.colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  saveActionTextActive: {
     color: theme.colors.background,
-    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  saveActionTextSaved: {
+    color: theme.colors.statusNormal,
     fontWeight: '700',
   },
   pressed: {
     opacity: 0.85,
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  presetChip: {
-    backgroundColor: theme.colors.toggleTrack,
-    borderColor: theme.colors.surfaceBorder,
-    borderWidth: 1,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  presetChipActive: {
-    backgroundColor: theme.colors.statusOnlineBg,
-    borderColor: theme.colors.humidityAccent,
-  },
-  presetText: {
-    color: theme.colors.textMuted,
-    fontSize: 11.5,
-    fontWeight: '500',
-  },
-  presetTextActive: {
-    color: theme.colors.humidityAccent,
-    fontWeight: '600',
   },
   toggleList: {
     gap: 8,
