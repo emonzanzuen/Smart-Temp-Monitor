@@ -36,6 +36,7 @@ interface IotState {
   wifiSsid: string;
   wifiIp: string;
   demoMode: boolean;
+  presentationMode: boolean;
   hasReceivedSensorData: boolean;
   lastUpdated: number | null;
   pendingFanCommand: boolean;
@@ -53,6 +54,7 @@ interface IotState {
   setMqttConnected: (connected: boolean) => void;
   setMqttLatencyMs: (latencyMs: number | null) => void;
   setDemoMode: (enabled: boolean) => void;
+  togglePresentationMode: () => void;
   seedRealtimeHistory: (points: ChartDataPoint[]) => void;
   setPendingFanCommand: (pending: boolean) => void;
   addNotification: (
@@ -110,6 +112,7 @@ export const useIotStore = create<IotState>((set, get) => ({
   wifiSsid: 'SMKN1_IoT_Lab',
   wifiIp: '192.168.1.45',
   demoMode: false,
+  presentationMode: false,
   hasReceivedSensorData: false,
   lastUpdated: null,
   pendingFanCommand: false,
@@ -310,6 +313,9 @@ export const useIotStore = create<IotState>((set, get) => ({
   setMqttLatencyMs: (latencyMs) => set({ mqttLatencyMs: latencyMs }),
 
   setDemoMode: (enabled) => set({ demoMode: enabled }),
+
+  togglePresentationMode: () =>
+    set((state) => ({ presentationMode: !state.presentationMode })),
 
   seedRealtimeHistory: (points) => set({ realtimeHistory: points }),
 

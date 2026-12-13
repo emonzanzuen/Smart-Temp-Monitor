@@ -16,6 +16,7 @@ export function WifiTelemetryCard() {
   const mqttConnected = useIotStore((s) => s.mqttConnected);
   const deviceStatus = useIotStore((s) => s.connectionStatus);
   const demoMode = useIotStore((s) => s.demoMode);
+  const presentationMode = useIotStore((s) => s.presentationMode);
   const latencyMs = useIotStore((s) => s.mqttLatencyMs);
   const rssi = useIotStore((s) => s.wifiRssi);
   const linkSpeed = useIotStore((s) => s.wifiLinkSpeedMbps);
@@ -46,7 +47,7 @@ export function WifiTelemetryCard() {
         lastUpdated={lastUpdated}
       />
 
-      {demoMode && (
+      {demoMode && !presentationMode && (
         <View style={styles.demoSignalCard}>
           <View style={styles.demoSignalHeader}>
             <Signal size={14} color={theme.colors.humidityAccent} />

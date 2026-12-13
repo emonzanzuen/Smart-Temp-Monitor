@@ -13,14 +13,14 @@ Dokumen ini berisi daftar peningkatan prioritas untuk membuat aplikasi **Smart T
 - [V] **Haptic Feedback (`expo-haptics`):** Getaran sentuhan ringan saat menekan saklar kipas, berpindah mode `AUTO`/`MANUAL`, atau menyimpan nilai *threshold* di HP.
 
 ### 1.2 Pull-to-Refresh & Skeleton Loading
-- [ ] **Pull-to-Refresh (`RefreshControl`):** Pengguna dapat menarik layar ke bawah untuk memuat ulang data Supabase di tab **Grafik** (`monitor.tsx`) dan tab **Riwayat** (`history.tsx`).
-- [ ] **Skeleton Loading:** Mengganti tampilan loading standar dengan *skeleton card* bertema gelap (`#1C1E23` / `#262930`) agar transisi data terlihat modern.
+- [V] **Pull-to-Refresh (`RefreshControl`):** Pengguna dapat menarik layar ke bawah untuk memuat ulang data Supabase di tab **Grafik** (`monitor.tsx`) dan tab **Riwayat** (`history.tsx`).
+- [V] **Skeleton Loading:** Mengganti tampilan loading standar dengan *skeleton card* bertema gelap (`#1C1E23` / `#262930`) agar transisi data terlihat modern.
 
 ### 1.3 Custom App Icon & Splash Screen (Dark Theme)
-- [ ] Ganti ikon aplikasi (`icon.png`, `android-icon-*.png`, `favicon.png`) dan `splash-icon.png` di `mobile/assets/` dengan desain logo khusus **Smart Temp Monitor** bertema gelap (`#121316` dengan aksen cyan `#1EE3CF` & amber `#FFD015`).
+- [V] Ganti ikon aplikasi (`icon.png`, `android-icon-*.png`, `favicon.png`) dan `splash-icon.png` di `mobile/assets/` dengan desain logo khusus **Smart Temp Monitor** bertema gelap (`#121316` dengan aksen cyan `#1EE3CF` & amber `#FFD015`).
 
 ### 1.4 Header Lebih Bersih untuk Mode Presentasi
-- [ ] Tambahkan opsi *collapse* / sembunyikan bar simulasi Mode Demo agar tampilan layar utama tetap sebersih aplikasi produksi saat didemokan atau diambil tangkapan layar.
+- [V] Tambahkan opsi *collapse* / sembunyikan bar simulasi Mode Demo agar tampilan layar utama tetap sebersih aplikasi produksi saat didemokan atau diambil tangkapan layar.
 
 ---
 

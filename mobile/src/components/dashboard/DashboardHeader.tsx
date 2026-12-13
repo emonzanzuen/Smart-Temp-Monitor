@@ -22,7 +22,7 @@ import {
   triggerDemoPirToggle,
 } from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
-import { hapticLight, hapticSelection } from '../../utils/haptics';
+import { hapticLight, hapticMedium, hapticSelection } from '../../utils/haptics';
 
 function formatClock(timestamp: number | null): string {
   if (!timestamp) return 'Menunggu data';
@@ -37,16 +37,26 @@ export function DashboardHeader() {
   const connectionStatus = useIotStore((s) => s.connectionStatus);
   const lastUpdated = useIotStore((s) => s.lastUpdated);
   const demoMode = useIotStore((s) => s.demoMode);
+  const presentationMode = useIotStore((s) => s.presentationMode);
+  const togglePresentationMode = useIotStore((s) => s.togglePresentationMode);
   const unreadCount = useIotStore(
     (s) => s.notifications.filter((n) => !n.read).length
   );
   const [demoCollapsed, setDemoCollapsed] = useState(false);
 
+  const showDemoControls = demoMode && !presentationMode;
+
   const statusMeta =
     connectionStatus === 'online'
-      ? { label: demoMode ? 'Demo Online' : 'Online', color: theme.colors.statusOnline }
+      ? {
+          label: showDemoControls ? 'Demo Online' : 'Online',
+          color: theme.colors.statusOnline,
+        }
       : connectionStatus === 'offline'
-        ? { label: demoMode ? 'Demo Offline' : 'Offline', color: theme.colors.statusDangerDot }
+        ? {
+            label: showDemoControls ? 'Demo Offline' : 'Offline',
+            color: theme.colors.statusDangerDot,
+          }
         : { label: 'Menghubungkan', color: theme.colors.statusWarning };
 
   const handleToggleDemo = () => {
@@ -64,9 +74,18 @@ export function DashboardHeader() {
     <View style={styles.wrapper}>
       <View style={styles.container}>
         <View style={styles.leftGroup}>
-          <View style={styles.iconAvatar}>
+          <Pressable
+            onLongPress={() => {
+              hapticMedium();
+              togglePresentationMode();
+            }}
+            delayLongPress={550}
+            accessibilityRole="button"
+            accessibilityLabel="Tekan tahan untuk Mode Presentasi"
+            style={styles.iconAvatar}
+          >
             <Thermometer size={22} color={theme.colors.humidityAccent} strokeWidth={2.2} />
-          </View>
+          </Pressable>
           <View style={styles.titleBlock}>
             <Text style={styles.title} numberOfLines={1}>
               Smart Temp Monitor
@@ -81,24 +100,26 @@ export function DashboardHeader() {
         </View>
 
         <View style={styles.rightActions}>
-          <Pressable
-            onPress={handleToggleDemo}
-            accessibilityRole="button"
-            accessibilityLabel={demoMode ? 'Matikan Mode Demo NodeMCU' : 'Aktifkan Mode Demo NodeMCU'}
-            style={({ pressed }) => [
-              styles.demoBtn,
-              demoMode && styles.demoBtnActive,
-              pressed && styles.btnPressed,
-            ]}
-          >
-            <Cpu
-              size={14}
-              color={demoMode ? theme.colors.humidityAccent : theme.colors.textMuted}
-            />
-            <Text style={[styles.demoBtnText, demoMode && styles.demoBtnTextActive]}>
-              Demo
-            </Text>
-          </Pressable>
+          {!presentationMode && (
+            <Pressable
+              onPress={handleToggleDemo}
+              accessibilityRole="button"
+              accessibilityLabel={demoMode ? 'Matikan Mode Demo NodeMCU' : 'Aktifkan Mode Demo NodeMCU'}
+              style={({ pressed }) => [
+                styles.demoBtn,
+                demoMode && styles.demoBtnActive,
+                pressed && styles.btnPressed,
+              ]}
+            >
+              <Cpu
+                size={14}
+                color={demoMode ? theme.colors.humidityAccent : theme.colors.textMuted}
+              />
+              <Text style={[styles.demoBtnText, demoMode && styles.demoBtnTextActive]}>
+                Demo
+              </Text>
+            </Pressable>
+          )}
 
           <Pressable
             onPress={() => router.push('/notifications')}
@@ -112,7 +133,7 @@ export function DashboardHeader() {
         </View>
       </View>
 
-      {demoMode && (
+      {showDemoControls && (
         <View style={styles.demoStrip}>
           <Pressable
             onPress={() => {
