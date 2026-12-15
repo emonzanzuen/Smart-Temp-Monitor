@@ -32,12 +32,20 @@ npx supabase secrets set WEBHOOK_SECRET="<SECRET_ACAK>"
 npx supabase functions deploy telegram-alert --no-verify-jwt
 ```
 
-*(Opsional)* Jika ingin bot juga membalas perintah `/status`:
+*(Opsional)* Jika ingin bot membalas perintah `/status`, `/actions` (tombol kontrol Kipas ON/OFF via MQTT), `/threshold`, & `/help`:
 ```bash
 npx supabase functions deploy telegram-bot --no-verify-jwt
 ```
 Lalu aktifkan webhook Telegram dengan membuka URL berikut di browser (pastikan slug di akhir URL sesuai slug Edge Function Anda di Supabase Dashboard, misal `telegram-bot`):
 `https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<PROJECT_REF>.supabase.co/functions/v1/<FUNCTION_SLUG>`
+
+*(Tips `@BotFather`)* Jalankan `/setcommands` pada bot Anda dan tempel daftar ini agar menu `/` muncul otomatis di Telegram:
+```text
+actions - Panel kontrol kipas (ON/OFF, AUTO, Mute)
+status - Cek suhu, kelembapan, dan status kipas terkini
+threshold - Ubah batas suhu panas (contoh: /threshold 32)
+help - Tampilkan bantuan perintah
+```
 
 ## 4. Aktifkan Database Webhook di Supabase
 1. Di Supabase Dashboard, buka **Database → Webhooks → Create a new hook**.

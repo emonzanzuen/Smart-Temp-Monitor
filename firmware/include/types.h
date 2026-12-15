@@ -36,10 +36,12 @@ struct SystemState {
   // Status konektivitas
   bool wifiConfigured    = false;
   bool wifiConnected     = false;
+  bool localApActive     = false;  // true saat SoftAP fallback + WebServer lokal aktif
   bool mqttConnected     = false;
   bool supaConfigured    = false;
   int  lastSupaHttpCode  = 0;
 
   // Identitas perangkat
   char deviceIp[20]      = "OFFLINE";
+  char activeSsid[33]    = "";
 };

@@ -68,3 +68,16 @@
 #define OLED_REFRESH_MS       1000UL
 #define WIFI_BOOT_DELAY_MS    1500UL  // Tunda WiFi.begin() agar tidak bertumpuk dengan inisialisasi awal
 #define WIFI_TX_POWER_DBM     12.0f   // Kurangi lonjakan arus puncak RF agar stabil di daya USB laptop
+
+// --- Saluran Lokal (SoftAP Fallback saat Wi-Fi utama gagal) ---
+#ifndef LOCAL_AP_SSID
+#define LOCAL_AP_SSID           "SmartTemp-Local"
+#endif
+#ifndef LOCAL_AP_PASSWORD
+#define LOCAL_AP_PASSWORD       "smarttemp123"   // Minimal 8 karakter (WPA2)
+#endif
+#define LOCAL_AP_FALLBACK_MS    20000UL  // Aktifkan SoftAP jika gagal konek Wi-Fi > 20 detik
+#define LOCAL_AP_STA_RETRY_MS   45000UL  // Coba reconnect STA tiap 45 detik saat tidak ada client AP
+#define LOCAL_AP_GRACE_MS       10000UL  // Pertahankan SoftAP 10 detik setelah STA konek
+#define EEPROM_TOTAL_SIZE       256      // 0..63 Automation settings, 64..191 Wi-Fi EEPROM
+#define WIFI_EEPROM_OFFSET      64

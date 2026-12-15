@@ -40,7 +40,8 @@ Smart_Temp_Monitor/
 │       ├── actuators.cpp / .h         # Kontrol Relay, Buzzer, LED, & uji pin
 │       ├── display.cpp / .h           # Tampilan dual display OLED 128x64 & LCD 16x2 I2C
 │       ├── automation.cpp / .h        # Logika AUTO/MANUAL, hysteresis, EEPROM
-│       ├── network.cpp / .h           # Wi-Fi, MQTT (LWT + 2-way), Supabase REST API
+│       ├── local_portal.cpp / .h      # SoftAP Captive Portal & dashboard offline (192.168.4.1)
+│       ├── network.cpp / .h           # Wi-Fi (AP+STA fallback), MQTT, Supabase REST API
 │       └── scanner_main.cpp           # Firmware diagnostik auto-scanner (env: scanner)
 ├── supabase/                          # Backend Supabase & Bot Telegram
 │   ├── schema.sql                     # Skema tabel temperature_logs, cooldown, & RLS
@@ -75,7 +76,10 @@ Smart_Temp_Monitor/
    - `FAN ON` / `FAN OFF` — Nyalakan/matikan relay secara manual
    - `THRESH 32.0` — Ubah batas suhu panas (tersimpan di EEPROM)
    - `MUTE` / `UNMUTE` — Matikan/aktifkan bunyi buzzer
+   - `WIFI AP` / `WIFI RESET` — Aktifkan saluran lokal (`SmartTemp-Local`) / reset Wi-Fi EEPROM ke `secrets.h`
    - `TEST D0` — Uji pin output (`D0`, `D5`, `D6`, `D8`) untuk memastikan posisi jumper
+7. **Saluran Lokal Fallback (Saat Wi-Fi Utama Tidak Tersambung > 20 detik):**
+   - NodeMCU otomatis membuka hotspot **`SmartTemp-Local`** (password: `smarttemp123`) dengan halaman offline di **`http://192.168.4.1`** untuk memantau suhu, menyalakan/mematikan kipas, serta scan & ganti Wi-Fi (tersimpan ke EEPROM). SoftAP otomatis mati 10 detik setelah Wi-Fi utama kembali terhubung.
 
 7. Untuk memindai ulang perangkat keras I2C/OneWire/DHT/PIR kapan saja (`RESCAN` atau `PIR D7`):
    ```powershell

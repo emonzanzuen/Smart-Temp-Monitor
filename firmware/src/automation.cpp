@@ -12,7 +12,7 @@ namespace {
   };
 
   constexpr uint32_t EEPROM_MAGIC = 0x53544D32; // "STM2"
-  constexpr size_t   EEPROM_SIZE  = 64;
+  constexpr size_t   EEPROM_SIZE  = EEPROM_TOTAL_SIZE;
 
   uint8_t calcChecksum(const PersistedSettings& s) {
     const uint8_t* p = reinterpret_cast<const uint8_t*>(&s);

@@ -30,13 +30,15 @@ static void printStatus() {
                 alertLevelToStr(g_state.alertLevel),
                 g_state.thresholdC,
                 g_state.pirDetected ? "ADA" : "NO");
-  Serial.printf("Wi-Fi      : %s (%s) | MQTT: %s | Supabase: %s (HTTP %d)\n",
+  Serial.printf("Wi-Fi      : %s (%s, SSID=%s) | LocalAP: %s | MQTT: %s | Supabase: %s (HTTP %d)\n",
                 g_state.wifiConnected ? "CONNECTED" : (g_state.wifiConfigured ? "CONNECTING" : "LOCAL_ONLY"),
                 g_state.deviceIp,
+                g_state.activeSsid[0] ? g_state.activeSsid : "-",
+                g_state.localApActive ? "ON (192.168.4.1)" : "OFF",
                 g_state.mqttConnected ? "CONNECTED" : "OFFLINE",
                 g_state.supaConfigured ? "ENABLED" : "DISABLED",
                 g_state.lastSupaHttpCode);
-  Serial.println(F("Perintah: STATUS | MODE AUTO|MANUAL | FAN ON|OFF | THRESH <num> | MUTE | UNMUTE | TEST D0|D5|D6|D8\n"));
+  Serial.println(F("Perintah: STATUS | MODE AUTO|MANUAL | FAN ON|OFF | THRESH <num> | MUTE | UNMUTE | WIFI AP|RESET | TEST D0|D5|D6|D8\n"));
 }
 
 static void handleSerialCommand(String line) {
@@ -78,6 +80,11 @@ static void handleSerialCommand(String line) {
     g_state.buzzerMuted = false;
     Network::publishNow(g_state);
     Serial.println(F("[CLI] Buzzer unmuted"));
+  } else if (upper == "WIFI AP") {
+    Network::forceLocalAp(g_state);
+  } else if (upper == "WIFI RESET") {
+    Network::resetWifiCredentials(g_state);
+    Serial.println(F("[CLI] Wi-Fi dikembalikan ke default secrets.h"));
   } else if (upper.startsWith("TEST ")) {
     Actuators::testPin(upper.substring(5));
   } else {
