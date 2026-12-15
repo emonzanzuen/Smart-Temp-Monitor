@@ -143,6 +143,9 @@ namespace {
     doc["sensor_ok"] = state.hasTemperature;
     doc["has_humidity"] = state.hasHumidity;
     doc["pir"] = state.pirDetected;
+    doc["rssi"] = WiFi.RSSI();
+    doc["ssid"] = state.activeSsid;
+    doc["ip"]   = state.deviceIp;
 
     JsonObject hw = doc["hw"].to<JsonObject>();
     hw["ds18b20"] = (HAS_DS18B20 == 1);
@@ -154,7 +157,7 @@ namespace {
     hw["leds"]    = (HAS_LEDS == 1);
     hw["pir"]     = (HAS_PIR == 1);
 
-    char payload[384];
+    char payload[512];
     size_t len = serializeJson(doc, payload, sizeof(payload));
     g_mqtt.publish(g_topicSensor.c_str(), reinterpret_cast<const uint8_t*>(payload), len, true);
   }
@@ -420,7 +423,7 @@ void begin(SystemState& state) {
   state.supaConfigured = !isPlaceholder(SUPABASE_URL) && !isPlaceholder(SUPABASE_ANON_KEY);
 
   g_mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  g_mqtt.setBufferSize(512);
+  g_mqtt.setBufferSize(640);
   g_mqtt.setCallback(onMqttMessage);
 
   if (!state.wifiConfigured) {
