@@ -18,9 +18,9 @@
 // Sesuaikan pin di bawah dengan posisi jumper pada Bluino Shield / breadboard Anda.
 // Gunakan perintah Serial `TEST D0` (dll.) untuk menguji tiap pin secara langsung.
 #define HAS_RELAY             1   // Relay 5V bawaan Bluino Shield (kipas DC 5V opsional)
-#define HAS_BUZZER            0   // Dinonaktifkan sementara (mode senyap)
+#define HAS_BUZZER            1   // Buzzer pasif aktif di D6 (bunyi otomatis saat suhu PANAS >= threshold)
 #define HAS_LEDS              0   // LED indikator (set 1 jika kabel LED dipasang)
-#define HAS_PIR               1   // Sensor PIR AM312 di D7 (GPIO13)
+#define HAS_PIR               0   // Dinonaktifkan karena modul fisik AM312 macet HIGH (mode AUTO murni suhu)
 
 // Set 1 HANYA jika tidak ada sensor suhu fisik sama sekali (mode uji coba simulasi)
 #define USE_SIMULATED_SENSOR  0

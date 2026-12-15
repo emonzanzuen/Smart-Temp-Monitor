@@ -10,6 +10,9 @@
 		}
 	],
 	"settings": {
-		"platformio-ide.autoRebuildAutocompleteIndex": true
+		"platformio-ide.autoRebuildAutocompleteIndex": true,
+		"deno.enablePaths": [
+			"supabase/functions"
+		]
 	}
 }

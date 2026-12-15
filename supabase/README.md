@@ -17,7 +17,7 @@ Ikuti langkah berikut untuk mengaktifkan penyimpanan riwayat data dan notifikasi
 3. Buka di browser: `https://api.telegram.org/bot<BOT_TOKEN>/getUpdates` untuk melihat angka **`chat.id`** Anda.
 
 ## 3. Deploy Edge Function `telegram-alert`
-Menggunakan Supabase CLI (`npx supabase`):
+Menggunakan Supabase CLI (`npx supabase`) dari folder root proyek (atau tambahkan flag `--remote=<PROJECT_REF>` jika belum `supabase link`):
 
 ```bash
 npx supabase login
@@ -27,6 +27,7 @@ npx supabase secrets set TELEGRAM_BOT_TOKEN="<BOT_TOKEN>"
 npx supabase secrets set TELEGRAM_CHAT_ID="<CHAT_ID>"
 npx supabase secrets set ALERT_THRESHOLD_LABEL="30"
 npx supabase secrets set ALERT_COOLDOWN_SECONDS="180"
+npx supabase secrets set WEBHOOK_SECRET="<SECRET_ACAK>"
 
 npx supabase functions deploy telegram-alert --no-verify-jwt
 ```
@@ -35,7 +36,7 @@ npx supabase functions deploy telegram-alert --no-verify-jwt
 ```bash
 npx supabase functions deploy telegram-bot --no-verify-jwt
 ```
-Lalu aktifkan webhook Telegram dengan membuka URL berikut di browser (pastikan slug di akhir URL sesuai slug Edge Function Anda di Supabase Dashboard):
+Lalu aktifkan webhook Telegram dengan membuka URL berikut di browser (pastikan slug di akhir URL sesuai slug Edge Function Anda di Supabase Dashboard, misal `telegram-bot`):
 `https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<PROJECT_REF>.supabase.co/functions/v1/<FUNCTION_SLUG>`
 
 ## 4. Aktifkan Database Webhook di Supabase
@@ -46,6 +47,7 @@ Lalu aktifkan webhook Telegram dengan membuka URL berikut di browser (pastikan s
    - **Events:** Centang **`Insert`**
    - **Type:** `Supabase Edge Functions`
    - **Edge Function:** Pilih `telegram-alert`
+   - **HTTP Headers:** Tambahkan `x-webhook-secret` dengan nilai `<SECRET_ACAK>` yang sama seperti pada `WEBHOOK_SECRET`
 3. Klik **Create webhook**.
 
 ## 5. Uji Coba Notifikasi Telegram
@@ -53,6 +55,7 @@ Uji langsung tanpa harus memanaskan sensor terlebih dahulu:
 ```bash
 curl -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/telegram-alert?test=true" \
   -H "Content-Type: application/json" \
+  -H "x-webhook-secret: <SECRET_ACAK>" \
   -d '{"test": true}'
 ```
 Pesan uji coba akan langsung masuk ke chat Telegram Anda.

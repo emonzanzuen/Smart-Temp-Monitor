@@ -15,9 +15,9 @@ Hasil pemindaian otomatis (`Hardware Auto-Scanner`) pada `COM3` (`ESP8266EX`, 4M
 | **Sensor DS18B20** | `D3` (GPIO0) | OneWire | Terdeteksi & Aktif (suhu utama, `HAS_DS18B20`) |
 | **Sensor DHT11** | `D4` (GPIO2) | Digital | Aktif (kelembapan + fallback suhu, `HAS_DHT11`) |
 | **Relay 5V** | `D0` (GPIO16) | Output Active-HIGH | Aktif (`HAS_RELAY = 1`) |
-| **Buzzer Pasif** | `D6` (GPIO12) | Output PWM / Melodi (`BUZZER_PASSIVE=1`) | Opsional (`HAS_BUZZER = 0` mode senyap, ubah ke `1` untuk bunyi) |
+| **Buzzer Pasif** | `D6` (GPIO12) | Output PWM / Melodi (`BUZZER_PASSIVE=1`) | Aktif (`HAS_BUZZER = 1`, alarm otomatis saat `PANAS`) |
 | **LED Indikator** | — | — | Opsional (`HAS_LEDS = 0`, tidak dipakai) |
-| **PIR AM312** | `D7` (GPIO13) | Input Deteksi Gerakan | Aktif (`HAS_PIR = 1`) |
+| **PIR AM312** | `D7` (GPIO13) | Input Deteksi Gerakan | Opsional (`HAS_PIR = 0`, nonaktif; set `1` jika modul PIR sehat) |
 
 > **Catatan:** Seluruh komponen dapat diaktifkan/dinonaktifkan secara modular melalui *feature flags* di `firmware/include/config.h` jika ada komponen fisik yang tidak tersedia.
 

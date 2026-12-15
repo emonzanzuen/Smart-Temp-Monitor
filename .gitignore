@@ -15,6 +15,7 @@ include/secrets.h
 firmware/include/secrets.h
 **/secrets.h
 supabase/.env
+supabase/.temp/
 **/.env
 **/.env.local
 **/.env.*.local
