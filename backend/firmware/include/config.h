@@ -11,7 +11,7 @@
 #define HAS_DS18B20           1   // TERDETEKSI di D3 (GPIO0) - suhu presisi (+/-0.5 C)
 #define HAS_DHT11             1   // DHT11 di D4 (GPIO2) - suhu & kelembapan
 #define HAS_OLED              1   // TERDETEKSI di I2C 0x3C (D1=SCL, D2=SDA)
-#define HAS_LCD_I2C           0   // LCD 16x2 I2C PCF8574 (set 1 jika terpasang ke VV/5V)
+#define HAS_LCD_I2C           1   // LCD 16x2 I2C PCF8574 (terpasang ke VV/5V, SDA=D2, SCL=D1)
 
 // --- Komponen Opsional / Aktuator ---
 // Catatan: Pin output tidak dapat dideteksi otomatis secara elektrikal.
@@ -39,7 +39,7 @@
 #define PIN_DHT               D4  // GPIO2  - DHT11 (dikembalikan ke D4)
 #define DHT_TYPE              DHT11
 
-#define PIN_RELAY             D5  // GPIO14 - Relay 5V eksternal (IN=D5, VCC=VIN, GND=GND)
+#define PIN_RELAY             D5  // GPIO14 - Relay 5V eksternal (IN=D5, VCC=VV, GND=GND)
 #define PIN_BUZZER            D6  // GPIO12 - Jumper BUZZER
 #define PIN_LED_RED           D4  // GPIO2  - LED Merah (jika HAS_LEDS = 1)
 #define PIN_LED_GREEN         D0  // GPIO16 - LED Hijau (NORMAL)
@@ -50,6 +50,10 @@
 // 0 = Active-HIGH (umum pada transistor driver Bluino Shield)
 // 1 = Active-LOW  (umum pada modul relay optocoupler biru eksternal)
 #define RELAY_ACTIVE_LOW      1
+
+// 1 = Mode Open-Drain (OFF=INPUT High-Z, ON=OUTPUT LOW) untuk modul relay 5V Active-LOW
+//     yang disuplai 5V (VV) agar tidak tetap menyala oleh beda tegangan 5V - 3.3V.
+#define RELAY_OPEN_DRAIN      1
 
 // 0 = Buzzer Aktif (cukup HIGH/LOW), 1 = Buzzer Pasif (menggunakan tone 2500Hz)
 #define BUZZER_PASSIVE        1

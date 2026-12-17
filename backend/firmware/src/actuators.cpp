@@ -24,7 +24,14 @@ static const uint8_t HOT_ALARM_LEN = sizeof(HOT_ALARM_MELODY) / sizeof(HOT_ALARM
 
 static void writeRelay(bool on) {
 #if HAS_RELAY
-  #if RELAY_ACTIVE_LOW
+  #if RELAY_ACTIVE_LOW && RELAY_OPEN_DRAIN
+    if (on) {
+      digitalWrite(PIN_RELAY, LOW);
+      pinMode(PIN_RELAY, OUTPUT);
+    } else {
+      pinMode(PIN_RELAY, INPUT);
+    }
+  #elif RELAY_ACTIVE_LOW
     digitalWrite(PIN_RELAY, on ? LOW : HIGH);
   #else
     digitalWrite(PIN_RELAY, on ? HIGH : LOW);
@@ -62,10 +69,15 @@ namespace Actuators {
 
 void begin() {
 #if HAS_RELAY
-  writeRelay(false);
-  pinMode(PIN_RELAY, OUTPUT);
-  writeRelay(false);
-  Serial.printf("[ACTUATORS] Relay ready (Active-%s)\n", RELAY_ACTIVE_LOW ? "LOW" : "HIGH");
+  #if RELAY_ACTIVE_LOW && RELAY_OPEN_DRAIN
+    writeRelay(false);
+    Serial.println(F("[ACTUATORS] Relay ready (Active-LOW, Open-Drain)"));
+  #else
+    writeRelay(false);
+    pinMode(PIN_RELAY, OUTPUT);
+    writeRelay(false);
+    Serial.printf("[ACTUATORS] Relay ready (Active-%s)\n", RELAY_ACTIVE_LOW ? "LOW" : "HIGH");
+  #endif
 #endif
 
 #if HAS_BUZZER

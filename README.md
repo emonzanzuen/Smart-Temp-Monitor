@@ -11,10 +11,10 @@ Hasil pemindaian otomatis (`Hardware Auto-Scanner`) pada `COM3` (`ESP8266EX`, 4M
 | Komponen | Pin NodeMCU | Alamat / Tipe | Status |
 | :--- | :--- | :--- | :--- |
 | **OLED 128x64 I2C** | `D1` (SCL), `D2` (SDA) | `0x3C` (SSD1306) | Terdeteksi & Aktif (`HAS_OLED`) |
-| **LCD 16x2 I2C** | `D1` (SCL), `D2` (SDA), `VV` (5V) | `0x27` / `0x3F` (PCF8574) | Opsional (`HAS_LCD_I2C = 0`, set `1` jika dipasang ke `VV`/5V) |
+| **LCD 16x2 I2C** | `D1` (SCL), `D2` (SDA), `VV` (5V) | `0x27` / `0x3F` (PCF8574) | Aktif (`HAS_LCD_I2C = 1`, dipasang ke `VV`/5V) |
 | **Sensor DS18B20** | `D3` (GPIO0) | OneWire | Terdeteksi & Aktif (suhu utama, `HAS_DS18B20`) |
 | **Sensor DHT11** | `D4` (GPIO2) | Digital | Aktif (kelembapan + fallback suhu, `HAS_DHT11`) |
-| **Relay 5V** | `D5` (GPIO14) | Output Active-LOW (`RELAY_ACTIVE_LOW = 1`, modul eksternal `IN=D5`, `VCC=VIN`, `GND=GND`) | Aktif (`HAS_RELAY = 1`) |
+| **Relay 5V** | `D5` (GPIO14) | Output Active-LOW Open-Drain (`RELAY_ACTIVE_LOW = 1`, `RELAY_OPEN_DRAIN = 1`, `IN=D5`, `VCC=VV`, `GND=GND`) | Aktif (`HAS_RELAY = 1`) |
 | **Buzzer Pasif** | `D6` (GPIO12) | Output PWM / Melodi (`BUZZER_PASSIVE=1`) | Aktif (`HAS_BUZZER = 1`, alarm otomatis saat `PANAS`) |
 | **LED Indikator** | — | — | Opsional (`HAS_LEDS = 0`, tidak dipakai) |
 | **PIR AM312** | `D7` (GPIO13) | Input Deteksi Gerakan | Opsional (`HAS_PIR = 0`, nonaktif; set `1` jika modul PIR sehat) |
