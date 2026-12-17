@@ -51,6 +51,8 @@ export default function ControlScreen() {
   const fanState = useIotStore((state) => state.kipas);
   const threshold = useIotStore((state) => state.threshold);
   const buzzerMuted = useIotStore((state) => state.buzzerMuted);
+  const pir = useIotStore((state) => state.pir);
+  const hasHumidity = useIotStore((state) => state.hasHumidity);
   const hw = useIotStore((state) => state.hw);
   const hasReceivedSensorData = useIotStore((state) => state.hasReceivedSensorData);
   const pendingFanCommand = useIotStore((state) => state.pendingFanCommand);
@@ -350,13 +352,44 @@ export default function ControlScreen() {
           ) : (
             <View style={styles.hardwareGrid}>
               {hardwareLabels.map(({ key, label }) => {
-                const enabled = hw[key];
+                const enabled =
+                  key === 'pir'
+                    ? hw.pir || pir
+                    : key === 'dht11'
+                      ? hw.dht11 || hasHumidity
+                      : key === 'relay'
+                        ? hw.relay || fanState === 'ON'
+                        : hw[key];
+                const statusText =
+                  key === 'pir' && pir
+                    ? 'TERDETEKSI'
+                    : enabled
+                      ? 'AKTIF'
+                      : 'NONAKTIF';
                 return (
                   <View key={key} style={styles.hardwareRow}>
-                    <View style={[styles.hardwareDot, enabled ? styles.hardwareDotOn : styles.hardwareDotOff]} />
+                    <View
+                      style={[
+                        styles.hardwareDot,
+                        key === 'pir' && pir
+                          ? styles.hardwareDotWarn
+                          : enabled
+                            ? styles.hardwareDotOn
+                            : styles.hardwareDotOff,
+                      ]}
+                    />
                     <Text style={styles.hardwareLabel}>{label}</Text>
-                    <Text style={[styles.hardwareValue, enabled ? styles.hardwareValueOn : styles.hardwareValueOff]}>
-                      {enabled ? 'AKTIF' : 'NONAKTIF'}
+                    <Text
+                      style={[
+                        styles.hardwareValue,
+                        key === 'pir' && pir
+                          ? styles.hardwareValueWarn
+                          : enabled
+                            ? styles.hardwareValueOn
+                            : styles.hardwareValueOff,
+                      ]}
+                    >
+                      {statusText}
                     </Text>
                   </View>
                 );
@@ -444,10 +477,12 @@ const styles = StyleSheet.create({
   hardwareRow: { width: '48%', flexGrow: 1, minHeight: 38, borderRadius: 12, backgroundColor: theme.colors.surfaceElevated, paddingHorizontal: 9, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
   hardwareDot: { width: 7, height: 7, borderRadius: theme.radius.pill },
   hardwareDotOn: { backgroundColor: theme.colors.statusOnline },
+  hardwareDotWarn: { backgroundColor: theme.colors.statusWarning },
   hardwareDotOff: { backgroundColor: theme.colors.textMuted },
   hardwareLabel: { flex: 1, color: theme.colors.textSecondary, fontSize: 9, lineHeight: 12 },
   hardwareValue: { fontSize: 7, fontWeight: '700', letterSpacing: 0.2 },
   hardwareValueOn: { color: theme.colors.statusOnline },
+  hardwareValueWarn: { color: theme.colors.statusWarning },
   hardwareValueOff: { color: theme.colors.textMuted },
   toastWrapper: { position: 'absolute', top: 16, left: 22, right: 22, zIndex: 20, alignItems: 'center' },
   toastText: { overflow: 'hidden', backgroundColor: theme.colors.surfaceHover, borderColor: theme.colors.surfaceBorder, borderWidth: 1, borderRadius: theme.radius.pill, paddingHorizontal: 14, paddingVertical: 10, color: theme.colors.textPrimary, fontSize: 11, textAlign: 'center' },
