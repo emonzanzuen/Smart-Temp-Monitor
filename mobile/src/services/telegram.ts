@@ -43,13 +43,17 @@ export async function sendTelegramTestAlert(): Promise<TelegramTestResult> {
   }
 
   try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      apikey: key,
+    };
+    if (!key.startsWith('sb_publishable_')) {
+      headers.Authorization = `Bearer ${key}`;
+    }
+
     const response = await fetch(`${url}/functions/v1/telegram-alert`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-      },
+      headers,
       body: JSON.stringify({
         test: true,
         record: {
@@ -63,10 +67,18 @@ export async function sendTelegramTestAlert(): Promise<TelegramTestResult> {
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).trim();
+      const raw = (await response.text()).trim();
+      let message = raw || `Edge Function mengembalikan HTTP ${response.status}.`;
+      try {
+        const parsed = JSON.parse(raw) as { error?: string; message?: string };
+        if (parsed.error) message = parsed.error;
+        else if (parsed.message) message = parsed.message;
+      } catch {
+        // Gunakan teks mentah jika respons bukan JSON
+      }
       return {
         ok: false,
-        message: detail || `Edge Function mengembalikan HTTP ${response.status}.`,
+        message,
       };
     }
 

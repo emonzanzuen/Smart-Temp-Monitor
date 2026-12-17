@@ -21,6 +21,21 @@ export const HISTORY_PAGE_SIZE = 20;
 const EXPORT_PAGE_SIZE = 1000;
 const SELECT_COLUMNS = 'id,created_at,temperature,humidity,relay_status,alert_status';
 
+function buildSupabaseHeaders(
+  key: string,
+  extra: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: key,
+    Accept: 'application/json',
+    ...extra,
+  };
+  if (!key.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 function getSupabaseConfig() {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
   const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -92,12 +107,7 @@ async function requestPage(
   const { url, key } = getSupabaseConfig();
   const query = buildQuery(filters, limit, offset);
   const response = await fetch(`${url}/rest/v1/temperature_logs?${query}`, {
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      Accept: 'application/json',
-      ...(includeCount ? { Prefer: 'count=exact' } : {}),
-    },
+    headers: buildSupabaseHeaders(key, includeCount ? { Prefer: 'count=exact' } : {}),
   });
 
   if (!response.ok) {
@@ -184,11 +194,7 @@ export async function fetchMonitorSeries(range: MonitorTimeRange): Promise<Chart
   ].join('&');
 
   const response = await fetch(`${url}/rest/v1/temperature_logs?${query}`, {
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      Accept: 'application/json',
-    },
+    headers: buildSupabaseHeaders(key),
   });
 
   if (!response.ok) {

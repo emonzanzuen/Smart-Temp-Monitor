@@ -14,7 +14,7 @@ Hasil pemindaian otomatis (`Hardware Auto-Scanner`) pada `COM3` (`ESP8266EX`, 4M
 | **LCD 16x2 I2C** | `D1` (SCL), `D2` (SDA), `VV` (5V) | `0x27` / `0x3F` (PCF8574) | Opsional (`HAS_LCD_I2C = 0`, set `1` jika dipasang ke `VV`/5V) |
 | **Sensor DS18B20** | `D3` (GPIO0) | OneWire | Terdeteksi & Aktif (suhu utama, `HAS_DS18B20`) |
 | **Sensor DHT11** | `D4` (GPIO2) | Digital | Aktif (kelembapan + fallback suhu, `HAS_DHT11`) |
-| **Relay 5V** | `D0` (GPIO16) | Output Active-HIGH | Aktif (`HAS_RELAY = 1`) |
+| **Relay 5V** | `D5` (GPIO14) | Output Active-LOW (`RELAY_ACTIVE_LOW = 1`, modul eksternal `IN=D5`, `VCC=VIN`, `GND=GND`) | Aktif (`HAS_RELAY = 1`) |
 | **Buzzer Pasif** | `D6` (GPIO12) | Output PWM / Melodi (`BUZZER_PASSIVE=1`) | Aktif (`HAS_BUZZER = 1`, alarm otomatis saat `PANAS`) |
 | **LED Indikator** | — | — | Opsional (`HAS_LEDS = 0`, tidak dipakai) |
 | **PIR AM312** | `D7` (GPIO13) | Input Deteksi Gerakan | Opsional (`HAS_PIR = 0`, nonaktif; set `1` jika modul PIR sehat) |
@@ -50,7 +50,7 @@ Smart-Temp-Monitor/
 │       └── functions/
 │           ├── telegram-alert/        # Edge Function notifikasi darurat anti-spam
 │           └── telegram-bot/          # Edge Function /status, /actions, & MQTT-over-WSS
-├── mobile/                            # (Branch `mobile`) Ruang kerja aplikasi Mobile/Frontend
+├── mobile/                            # Aplikasi Mobile & Web (Expo TypeScript)
 └── docs/                              # Dokumentasi proyek (PRD, spesifikasi, dll.)
     └── PRD Proyek IoT Monitoring & Otomatisasi Suhu.md
 ```
@@ -95,6 +95,20 @@ Ikuti panduan lengkap di [`backend/supabase/README.md`](backend/supabase/README.
 1. Menjalankan `backend/supabase/schema.sql` di Supabase SQL Editor.
 2. Membuat bot di `@BotFather` dan men-deploy Edge Function `telegram-alert` (dan opsional `telegram-bot`).
 3. Mengaktifkan Database Webhook pada tabel `public.temperature_logs` (`INSERT`).
+
+### C. Aplikasi Mobile & Web (`mobile/` - Expo TypeScript)
+1. Masuk ke folder `mobile/` dan salin template environment:
+   ```powershell
+   cd mobile
+   Copy-Item .env.example .env
+   ```
+2. Isi `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_ANON_KEY` di `mobile/.env` agar sesuai dengan proyek Supabase pada `backend/firmware/include/secrets.h` (`EXPO_PUBLIC_MQTT_BROKER_URL` dan `EXPO_PUBLIC_MQTT_TOPIC_PREFIX` sudah mengarah ke `broker.emqx.io` / `smkn1boyolangu/kel1`).
+3. Instal dependensi dan jalankan aplikasi:
+   ```powershell
+   npm install
+   npx expo start        # Expo Go (Android/iOS)
+   npx expo start --web  # Pratinjau Web (tampilan mobile)
+   ```
 
 ---
 
