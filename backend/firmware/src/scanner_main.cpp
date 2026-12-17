@@ -249,6 +249,7 @@ static void runFullScan() {
   Serial.println(F("\n[5/5] SCAN SELESAI!"));
   Serial.println(F("Ketik perintah di Serial Monitor:"));
   Serial.println(F("  RESCAN        -> Ulangi scan sensor & I2C"));
+  Serial.println(F("  PIR D7        -> Pantau sinyal sensor PIR selama 10 detik"));
   Serial.println(F("  TEST D5       -> Toggle pin D0..D8 (uji Relay/Buzzer/LED)"));
   Serial.println(F("=======================================================\n"));
 }

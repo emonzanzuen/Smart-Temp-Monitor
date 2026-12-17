@@ -14,7 +14,10 @@ backend/firmware/.vscode/ipch
 include/secrets.h
 backend/firmware/include/secrets.h
 **/secrets.h
+supabase/.env
+supabase/.temp/
 backend/supabase/.env
+backend/supabase/.temp/
 **/.env
 **/.env.local
 **/.env.*.local
@@ -30,3 +33,7 @@ build/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Catatan lokal & aturan agen (tidak ikut repo publik)
+HANDOVER_FRONTEND.md
+GEMINI.md

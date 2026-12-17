@@ -1,6 +1,7 @@
 #include "actuators.h"
 #include "config.h"
 
+#if HAS_BUZZER
 static unsigned long g_lastBuzzerStepMs = 0;
 static uint8_t g_melodyStep = 0;
 static bool g_buzzerActive = false;
@@ -19,6 +20,7 @@ static const MelodyStep HOT_ALARM_MELODY[] = {
   {0,    900}, // jeda hening sebelum mengulang
 };
 static const uint8_t HOT_ALARM_LEN = sizeof(HOT_ALARM_MELODY) / sizeof(HOT_ALARM_MELODY[0]);
+#endif
 
 static void writeRelay(bool on) {
 #if HAS_RELAY
@@ -32,8 +34,8 @@ static void writeRelay(bool on) {
 #endif
 }
 
-static void writeBuzzerFreq(uint16_t freqHz) {
 #if HAS_BUZZER
+static void writeBuzzerFreq(uint16_t freqHz) {
   #if BUZZER_PASSIVE
     if (freqHz > 0) {
       tone(PIN_BUZZER, freqHz);
@@ -43,25 +45,24 @@ static void writeBuzzerFreq(uint16_t freqHz) {
   #else
     digitalWrite(PIN_BUZZER, freqHz > 0 ? HIGH : LOW);
   #endif
-#else
-  (void)freqHz;
-#endif
 }
 
 static void playStartupChime() {
-#if HAS_BUZZER && BUZZER_PASSIVE
+  #if BUZZER_PASSIVE
   tone(PIN_BUZZER, 1047, 90);
   delay(110);
   tone(PIN_BUZZER, 1568, 130);
   delay(150);
   noTone(PIN_BUZZER);
-#endif
+  #endif
 }
+#endif
 
 namespace Actuators {
 
 void begin() {
 #if HAS_RELAY
+  writeRelay(false);
   pinMode(PIN_RELAY, OUTPUT);
   writeRelay(false);
   Serial.printf("[ACTUATORS] Relay ready (Active-%s)\n", RELAY_ACTIVE_LOW ? "LOW" : "HIGH");
@@ -125,10 +126,16 @@ void apply(const SystemState& state) {
 void testPin(const String& pinName) {
   struct PinMap { const char* name; uint8_t gpio; };
   static const PinMap PINS[] = {
-    {"D5", D5}, {"D6", D6}, {"D7", D7}, {"D8", D8}
+    {"D0", D0}, {"D5", D5}, {"D6", D6}, {"D7", D7}, {"D8", D8}
   };
   for (const auto& p : PINS) {
     if (pinName.equalsIgnoreCase(p.name)) {
+#if HAS_PIR
+      if (p.gpio == PIN_PIR) {
+        Serial.printf("[TEST] Pin %s sedang dipakai sensor PIR (tidak bisa diuji sebagai output).\n", p.name);
+        return;
+      }
+#endif
       Serial.printf("[TEST] Pulsing %s (GPIO%u): HIGH 700ms -> LOW 700ms\n", p.name, p.gpio);
       pinMode(p.gpio, OUTPUT);
       digitalWrite(p.gpio, HIGH);
@@ -139,7 +146,7 @@ void testPin(const String& pinName) {
       return;
     }
   }
-  Serial.println(F("[TEST] Pin tidak valid atau sedang dipakai sensor/I2C (gunakan D0, D4, D5, D6, D8)."));
+  Serial.println(F("[TEST] Pin tidak valid atau sedang dipakai sensor/I2C (gunakan D0, D5, D6, D8)."));
 }
 
 } // namespace Actuators

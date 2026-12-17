@@ -116,12 +116,14 @@ void render(const SystemState& state) {
     // Header bar (y = 0..10): Status koneksi & alert badge
     g_oled.setTextSize(1);
     g_oled.setCursor(0, 0);
-    if (!state.wifiConfigured) {
-      g_oled.print(F("LOCAL"));
-    } else if (state.wifiConnected && state.mqttConnected) {
+    if (state.wifiConnected && state.mqttConnected) {
       g_oled.print(F("WIFI+MQTT"));
     } else if (state.wifiConnected) {
       g_oled.print(F("WIFI OK"));
+    } else if (state.localApActive) {
+      g_oled.print(F("192.168.4.1"));
+    } else if (!state.wifiConfigured) {
+      g_oled.print(F("LOCAL"));
     } else {
       g_oled.print(F("NO WIFI"));
     }
