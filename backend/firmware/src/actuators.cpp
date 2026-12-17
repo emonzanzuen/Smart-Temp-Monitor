@@ -62,6 +62,7 @@ namespace Actuators {
 
 void begin() {
 #if HAS_RELAY
+  writeRelay(false);
   pinMode(PIN_RELAY, OUTPUT);
   writeRelay(false);
   Serial.printf("[ACTUATORS] Relay ready (Active-%s)\n", RELAY_ACTIVE_LOW ? "LOW" : "HIGH");

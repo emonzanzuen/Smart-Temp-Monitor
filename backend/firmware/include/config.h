@@ -17,7 +17,7 @@
 // Catatan: Pin output tidak dapat dideteksi otomatis secara elektrikal.
 // Sesuaikan pin di bawah dengan posisi jumper pada Bluino Shield / breadboard Anda.
 // Gunakan perintah Serial `TEST D0` (dll.) untuk menguji tiap pin secara langsung.
-#define HAS_RELAY             1   // Relay 5V bawaan Bluino Shield (kipas DC 5V opsional)
+#define HAS_RELAY             1   // Relay 5V eksternal di D5 (kipas DC 5V opsional)
 #define HAS_BUZZER            1   // Buzzer pasif aktif di D6 (bunyi otomatis saat suhu PANAS >= threshold)
 #define HAS_LEDS              0   // LED indikator (set 1 jika kabel LED dipasang)
 #define HAS_PIR               0   // Dinonaktifkan karena modul fisik AM312 macet HIGH (mode AUTO murni suhu)
@@ -39,7 +39,7 @@
 #define PIN_DHT               D4  // GPIO2  - DHT11 (dikembalikan ke D4)
 #define DHT_TYPE              DHT11
 
-#define PIN_RELAY             D0  // GPIO16 - Jumper RELAY
+#define PIN_RELAY             D5  // GPIO14 - Relay 5V eksternal (IN=D5, VCC=VIN, GND=GND)
 #define PIN_BUZZER            D6  // GPIO12 - Jumper BUZZER
 #define PIN_LED_RED           D4  // GPIO2  - LED Merah (jika HAS_LEDS = 1)
 #define PIN_LED_GREEN         D0  // GPIO16 - LED Hijau (NORMAL)
@@ -49,7 +49,7 @@
 // --- Karakteristik Elektrikal Aktuator ---
 // 0 = Active-HIGH (umum pada transistor driver Bluino Shield)
 // 1 = Active-LOW  (umum pada modul relay optocoupler biru eksternal)
-#define RELAY_ACTIVE_LOW      0
+#define RELAY_ACTIVE_LOW      1
 
 // 0 = Buzzer Aktif (cukup HIGH/LOW), 1 = Buzzer Pasif (menggunakan tone 2500Hz)
 #define BUZZER_PASSIVE        1
