@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AlertTriangle, WifiOff } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { AlertTriangle, Wifi, WifiOff } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticLight } from '../../utils/haptics';
 
 export function DeviceAlertBanner() {
   const connectionStatus = useIotStore((s) => s.connectionStatus);
@@ -31,8 +33,19 @@ export function DeviceAlertBanner() {
       <View style={[styles.banner, styles.dangerBanner]}>
         <WifiOff size={16} color={theme.colors.statusDangerDot} />
         <Text style={styles.bannerText}>
-          Perangkat NodeMCU offline (&gt;15 detik tanpa data). Periksa koneksi Wi-Fi perangkat.
+          Perangkat NodeMCU offline (&gt;15 detik tanpa data).
         </Text>
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            router.push('/wifi-setup');
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.wifiBtn, pressed && styles.wifiBtnPressed]}
+        >
+          <Wifi size={12} color={theme.colors.textPrimary} />
+          <Text style={styles.wifiBtnText}>Ganti Wi-Fi</Text>
+        </Pressable>
       </View>
     );
   }
@@ -74,5 +87,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     flex: 1,
+  },
+  wifiBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  wifiBtnPressed: {
+    opacity: 0.8,
+  },
+  wifiBtnText: {
+    color: theme.colors.textPrimary,
+    fontSize: 11,
+    fontWeight: '600',
   },
 });
