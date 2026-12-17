@@ -18,8 +18,8 @@ import {
   CheckCheck,
   Info,
   Send,
-  Settings,
   ShieldAlert,
+  SlidersHorizontal,
   Trash2,
 } from 'lucide-react-native';
 import { theme } from '../constants/theme';
@@ -140,13 +140,13 @@ export default function NotificationsScreen() {
         <Pressable
           onPress={() => {
             hapticLight();
-            router.push('/settings');
+            router.push('/notification-settings');
           }}
           style={styles.iconBtn}
           accessibilityRole="button"
-          accessibilityLabel="Buka Preferensi"
+          accessibilityLabel="Pengaturan Notifikasi"
         >
-          <Settings size={17} color={theme.colors.textSecondary} />
+          <SlidersHorizontal size={16} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
 

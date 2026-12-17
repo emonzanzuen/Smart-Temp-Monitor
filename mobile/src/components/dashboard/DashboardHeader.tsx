@@ -4,17 +4,15 @@ import {
   Bell,
   ChevronDown,
   ChevronUp,
-  Cpu,
   Flame,
   Radar,
+  Settings,
   Snowflake,
   WifiOff,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { theme } from '../../constants/theme';
 import {
-  startDemoMode,
-  stopDemoMode,
   triggerDemoHeatSpike,
   triggerDemoNormal,
   triggerDemoOfflineToggle,
@@ -22,7 +20,7 @@ import {
 } from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
 import { usePreferencesStore } from '../../store/usePreferencesStore';
-import { hapticLight, hapticMedium, hapticSelection } from '../../utils/haptics';
+import { hapticLight, hapticMedium } from '../../utils/haptics';
 import { RoomIcon } from '../ui/RoomIcon';
 
 function formatClock(timestamp: number | null): string {
@@ -62,17 +60,6 @@ export function DashboardHeader() {
           }
         : { label: 'Menghubungkan', color: theme.colors.statusWarning };
 
-  const handleToggleDemo = () => {
-    hapticSelection();
-    if (demoMode) {
-      stopDemoMode();
-      setDemoCollapsed(false);
-    } else {
-      startDemoMode();
-      setDemoCollapsed(false);
-    }
-  };
-
   return (
     <View style={styles.wrapper}>
       <View style={styles.container}>
@@ -103,35 +90,29 @@ export function DashboardHeader() {
         </View>
 
         <View style={styles.rightActions}>
-          {!presentationMode && (
-            <Pressable
-              onPress={handleToggleDemo}
-              accessibilityRole="button"
-              accessibilityLabel={demoMode ? 'Matikan Mode Demo NodeMCU' : 'Aktifkan Mode Demo NodeMCU'}
-              style={({ pressed }) => [
-                styles.demoBtn,
-                demoMode && styles.demoBtnActive,
-                pressed && styles.btnPressed,
-              ]}
-            >
-              <Cpu
-                size={14}
-                color={demoMode ? theme.colors.humidityAccent : theme.colors.textMuted}
-              />
-              <Text style={[styles.demoBtnText, demoMode && styles.demoBtnTextActive]}>
-                Demo
-              </Text>
-            </Pressable>
-          )}
-
           <Pressable
-            onPress={() => router.push('/notifications')}
+            onPress={() => {
+              hapticLight();
+              router.push('/notifications');
+            }}
             accessibilityRole="button"
             accessibilityLabel="Buka Notifikasi"
-            style={({ pressed }) => [styles.bellButton, pressed && styles.btnPressed]}
+            style={({ pressed }) => [styles.iconCircleBtn, pressed && styles.btnPressed]}
           >
-            <Bell size={20} color={theme.colors.textPrimary} strokeWidth={1.9} />
+            <Bell size={19} color={theme.colors.textPrimary} strokeWidth={1.9} />
             {unreadCount > 0 && <View style={styles.unreadDot} />}
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push('/settings');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Buka Pengaturan"
+            style={({ pressed }) => [styles.iconCircleBtn, pressed && styles.btnPressed]}
+          >
+            <Settings size={19} color={theme.colors.textSecondary} strokeWidth={1.9} />
           </Pressable>
         </View>
       </View>
@@ -271,34 +252,11 @@ const styles = StyleSheet.create({
   rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
-  demoBtn: {
-    height: 36,
-    paddingHorizontal: 10,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  demoBtnActive: {
-    backgroundColor: theme.colors.statusOnlineBg,
-    borderColor: 'rgba(24, 224, 209, 0.35)',
-  },
-  demoBtnText: {
-    color: theme.colors.textMuted,
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  demoBtnTextActive: {
-    color: theme.colors.humidityAccent,
-  },
-  bellButton: {
-    width: 42,
-    height: 42,
+  iconCircleBtn: {
+    width: 40,
+    height: 40,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.surfaceElevated,
     borderWidth: 1,

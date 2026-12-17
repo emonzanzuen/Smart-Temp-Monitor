@@ -4,13 +4,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   ArrowLeft,
-  Bell,
   Check,
+  ChevronRight,
+  Cpu,
+  EyeOff,
+  Radio,
+  Wifi,
   X,
 } from 'lucide-react-native';
 import { inferRoomIcon, RoomIcon, type RoomIconKey } from '../components/ui/RoomIcon';
 import { theme } from '../constants/theme';
-import { usePreferencesStore, type NotifPreferences } from '../store/usePreferencesStore';
+import { startDemoMode, stopDemoMode } from '../services/demoSimulator';
+import { MQTT_TOPICS } from '../services/mqttClient';
+import { useIotStore } from '../store/useIotStore';
+import { usePreferencesStore } from '../store/usePreferencesStore';
 import { hapticLight, hapticSelection, hapticSuccess } from '../utils/haptics';
 
 const MAX_ROOM_NAME = 32;
@@ -26,40 +33,14 @@ const ROOM_PRESETS: {
   { name: 'Smart Temp Monitor', shortLabel: 'Default', icon: 'thermometer' },
 ];
 
-const NOTIF_ITEMS: { key: keyof NotifPreferences; title: string; subtitle: string }[] = [
-  {
-    key: 'tempStep',
-    title: 'Suhu Bertingkat (+5°C)',
-    subtitle: 'Push saat suhu melewati >30°C, >35°C, >40°C, dst.',
-  },
-  {
-    key: 'fan',
-    title: 'Status Kipas (ON / OFF)',
-    subtitle: 'Push saat kipas menyala atau mati',
-  },
-  {
-    key: 'mode',
-    title: 'Perubahan Mode Operasi',
-    subtitle: 'Push saat berpindah antara AUTO dan MANUAL',
-  },
-  {
-    key: 'pir',
-    title: 'Sensor PIR AM312',
-    subtitle: 'Push saat ada orang terdeteksi di ruangan',
-  },
-  {
-    key: 'device',
-    title: 'Status Perangkat & Sensor',
-    subtitle: 'Push saat NodeMCU offline/online atau sensor bermasalah',
-  },
-];
-
 export default function SettingsScreen() {
   const roomName = usePreferencesStore((s) => s.roomName);
   const roomIcon = usePreferencesStore((s) => s.roomIcon);
-  const notifPrefs = usePreferencesStore((s) => s.notifPrefs);
   const setRoomName = usePreferencesStore((s) => s.setRoomName);
-  const toggleNotifPref = usePreferencesStore((s) => s.toggleNotifPref);
+
+  const demoMode = useIotStore((s) => s.demoMode);
+  const presentationMode = useIotStore((s) => s.presentationMode);
+  const togglePresentationMode = useIotStore((s) => s.togglePresentationMode);
 
   const [draftName, setDraftName] = useState(roomName);
   const [draftIcon, setDraftIcon] = useState<RoomIconKey>(roomIcon);
@@ -68,6 +49,7 @@ export default function SettingsScreen() {
 
   const normalizedDraft = draftName.trim() || 'Smart Temp Monitor';
   const isDirty = normalizedDraft !== roomName || draftIcon !== roomIcon;
+  const topicPrefix = MQTT_TOPICS.sensor.replace(/\/sensor$/, '');
 
   const handleSaveName = () => {
     setRoomName(normalizedDraft, draftIcon);
@@ -75,6 +57,15 @@ export default function SettingsScreen() {
     hapticSuccess();
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 1800);
+  };
+
+  const handleToggleDemo = () => {
+    hapticSelection();
+    if (demoMode) {
+      stopDemoMode();
+    } else {
+      startDemoMode();
+    }
   };
 
   return (
@@ -88,7 +79,7 @@ export default function SettingsScreen() {
         >
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </Pressable>
-        <Text style={styles.headerTitle}>Preferensi</Text>
+        <Text style={styles.headerTitle}>Pengaturan</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -101,10 +92,14 @@ export default function SettingsScreen() {
             </Text>
           </View>
 
-          {/* Live Preview Header */}
           <View style={styles.previewStage}>
             <View style={styles.previewAvatar}>
-              <RoomIcon icon={draftIcon} size={17} color={theme.colors.humidityAccent} strokeWidth={2.2} />
+              <RoomIcon
+                icon={draftIcon}
+                size={17}
+                color={theme.colors.humidityAccent}
+                strokeWidth={2.2}
+              />
             </View>
             <View style={styles.previewCopy}>
               <Text style={styles.previewTitle} numberOfLines={1}>
@@ -117,7 +112,6 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          {/* Precision Input Field */}
           <View style={[styles.inputShell, inputFocused && styles.inputShellFocused]}>
             <TextInput
               value={draftName}
@@ -150,7 +144,6 @@ export default function SettingsScreen() {
             )}
           </View>
 
-          {/* 2x2 Architectural Preset Tiles */}
           <View style={styles.presetGrid}>
             {ROOM_PRESETS.map((preset) => {
               const active = normalizedDraft === preset.name && draftIcon === preset.icon;
@@ -188,7 +181,6 @@ export default function SettingsScreen() {
             })}
           </View>
 
-          {/* Primary Save Action */}
           <Pressable
             onPress={handleSaveName}
             disabled={!isDirty && !savedToast}
@@ -203,11 +195,7 @@ export default function SettingsScreen() {
             {(savedToast || isDirty) && (
               <Check
                 size={15}
-                color={
-                  savedToast
-                    ? theme.colors.statusNormal
-                    : theme.colors.background
-                }
+                color={savedToast ? theme.colors.statusNormal : theme.colors.background}
                 strokeWidth={2.5}
               />
             )}
@@ -227,43 +215,101 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        {/* Card 2: Filter Push Notifikasi */}
+        {/* Card 2: Koneksi & Perangkat NodeMCU */}
         <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.iconWrap}>
-              <Bell size={16} color={theme.colors.primary} />
-            </View>
-            <View style={styles.cardHeaderText}>
-              <Text style={styles.cardTitle}>Filter Push Notifikasi</Text>
-              <Text style={styles.cardSub}>Pilih kategori yang memicu notifikasi HP</Text>
-            </View>
-          </View>
+          <Text style={styles.roomEyebrow}>KONEKSI & PERANGKAT</Text>
 
-          <View style={styles.toggleList}>
-            {NOTIF_ITEMS.map((item) => {
-              const enabled = notifPrefs[item.key];
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => {
-                    hapticSelection();
-                    toggleNotifPref(item.key);
-                  }}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: enabled }}
-                  style={styles.toggleRow}
-                >
-                  <View style={styles.toggleCopy}>
-                    <Text style={styles.toggleTitle}>{item.title}</Text>
-                    <Text style={styles.toggleSub}>{item.subtitle}</Text>
-                  </View>
-                  <View style={[styles.switchTrack, enabled && styles.switchTrackOn]}>
-                    <View style={[styles.switchThumb, enabled && styles.switchThumbOn]} />
-                  </View>
-                </Pressable>
-              );
-            })}
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push('/wifi-setup');
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+          >
+            <View style={styles.actionRowLeft}>
+              <View style={styles.wifiIconWrap}>
+                <Wifi size={16} color={theme.colors.humidityAccent} />
+              </View>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowTitle}>Setup Wi-Fi NodeMCU</Text>
+                <Text style={styles.rowSub}>
+                  Ganti Wi-Fi ESP8266 via SmartTemp-Local (192.168.4.1)
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={17} color={theme.colors.textMuted} />
+          </Pressable>
+
+          <View style={styles.infoRow}>
+            <View style={styles.infoIconWrap}>
+              <Radio size={15} color={theme.colors.primary} />
+            </View>
+            <View style={styles.rowCopy}>
+              <Text style={styles.rowTitle}>Broker MQTT Aktif</Text>
+              <Text style={styles.rowSub} numberOfLines={1}>
+                broker.emqx.io • {topicPrefix}
+              </Text>
+            </View>
           </View>
+        </View>
+
+        {/* Card 3: Simulasi & Mode Presentasi */}
+        <View style={styles.card}>
+          <Text style={styles.roomEyebrow}>SIMULASI & TAMPILAN</Text>
+
+          <Pressable
+            onPress={handleToggleDemo}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: demoMode }}
+            style={styles.toggleRow}
+          >
+            <View style={styles.actionRowLeft}>
+              <View style={styles.infoIconWrap}>
+                <Cpu
+                  size={15}
+                  color={demoMode ? theme.colors.humidityAccent : theme.colors.textMuted}
+                />
+              </View>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowTitle}>Mode Demo NodeMCU</Text>
+                <Text style={styles.rowSub}>
+                  Simulasi sensor & kontrol tanpa perangkat keras
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.switchTrack, demoMode && styles.switchTrackOn]}>
+              <View style={[styles.switchThumb, demoMode && styles.switchThumbOn]} />
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              hapticSelection();
+              togglePresentationMode();
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: presentationMode }}
+            style={styles.toggleRow}
+          >
+            <View style={styles.actionRowLeft}>
+              <View style={styles.infoIconWrap}>
+                <EyeOff
+                  size={15}
+                  color={presentationMode ? theme.colors.humidityAccent : theme.colors.textMuted}
+                />
+              </View>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowTitle}>Mode Presentasi</Text>
+                <Text style={styles.rowSub}>
+                  Sembunyikan bar simulasi Demo agar tampilan bersih
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.switchTrack, presentationMode && styles.switchTrackOn]}>
+              <View style={[styles.switchThumb, presentationMode && styles.switchThumbOn]} />
+            </View>
+          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -302,40 +348,6 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     gap: 14,
   },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.surfaceBorder,
-    borderWidth: 1,
-    borderRadius: theme.radius.card,
-    padding: 16,
-    gap: 14,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardHeaderText: {
-    flex: 1,
-  },
-  cardTitle: {
-    color: theme.colors.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  cardSub: {
-    color: theme.colors.textMuted,
-    fontSize: 12,
-    marginTop: 1,
-  },
   roomCard: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.surfaceBorder,
@@ -343,6 +355,14 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.card,
     padding: 18,
     gap: 14,
+  },
+  card: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: theme.radius.card,
+    padding: 16,
+    gap: 10,
   },
   roomTopRow: {
     flexDirection: 'row',
@@ -512,11 +532,63 @@ const styles = StyleSheet.create({
     color: theme.colors.statusNormal,
     fontWeight: '700',
   },
-  pressed: {
-    opacity: 0.85,
+  actionRow: {
+    backgroundColor: theme.colors.toggleTrack,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  toggleList: {
-    gap: 8,
+  infoRow: {
+    backgroundColor: theme.colors.toggleTrack,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  actionRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  wifiIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.statusOnlineBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  rowTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  rowSub: {
+    color: theme.colors.textMuted,
+    fontSize: 11.5,
   },
   toggleRow: {
     flexDirection: 'row',
@@ -527,19 +599,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 11,
-  },
-  toggleCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  toggleTitle: {
-    color: theme.colors.textPrimary,
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  toggleSub: {
-    color: theme.colors.textMuted,
-    fontSize: 11.5,
   },
   switchTrack: {
     width: 46,
@@ -562,5 +621,8 @@ const styles = StyleSheet.create({
   switchThumbOn: {
     backgroundColor: theme.colors.background,
     alignSelf: 'flex-end',
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });

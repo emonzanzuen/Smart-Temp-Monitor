@@ -1,9 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Signal } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ChevronRight, Signal, Wifi } from 'lucide-react-native';
 import { theme } from '../../constants/theme';
 import { setDemoWifiSignal, type DemoWifiLevel } from '../../services/demoSimulator';
 import { useIotStore } from '../../store/useIotStore';
+import { hapticLight } from '../../utils/haptics';
 import { WifiStatusCard } from './WifiStatusCard';
 
 const DEMO_SIGNAL_OPTIONS: { key: DemoWifiLevel; label: string; color: string }[] = [
@@ -47,6 +49,26 @@ export function WifiTelemetryCard() {
         lastUpdated={lastUpdated}
       />
 
+      <Pressable
+        onPress={() => {
+          hapticLight();
+          router.push('/wifi-setup');
+        }}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.changeWifiCard, pressed && styles.demoSignalPressed]}
+      >
+        <View style={styles.changeWifiLeft}>
+          <View style={styles.changeWifiIcon}>
+            <Wifi size={15} color={theme.colors.humidityAccent} />
+          </View>
+          <View>
+            <Text style={styles.changeWifiTitle}>Ganti Wi-Fi NodeMCU</Text>
+            <Text style={styles.changeWifiSub}>Atur jaringan via Mode Lokal (192.168.4.1)</Text>
+          </View>
+        </View>
+        <ChevronRight size={16} color={theme.colors.textMuted} />
+      </Pressable>
+
       {demoMode && !presentationMode && (
         <View style={styles.demoSignalCard}>
           <View style={styles.demoSignalHeader}>
@@ -89,6 +111,42 @@ export function WifiTelemetryCard() {
 const styles = StyleSheet.create({
   wrapper: {
     gap: 10,
+  },
+  changeWifiCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceBorder,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  changeWifiLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  changeWifiIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.statusOnlineBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  changeWifiTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  changeWifiSub: {
+    color: theme.colors.textMuted,
+    fontSize: 11,
+    marginTop: 1,
   },
   demoSignalCard: {
     backgroundColor: theme.colors.surface,
